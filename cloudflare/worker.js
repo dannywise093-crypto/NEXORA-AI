@@ -5,11 +5,12 @@ import { checkProviderHealth, formatMultiProviderEvidence, runResearchSearch } f
 import { runNexoraAgentTeam } from "./agent-orchestrator.js";
 import { NexoraBrowserSession } from "./browser-agent.js";
 const MODELS = [
-  // Live Workers AI measurement: Llama returned a complete 920-token code answer
-  // in ~29 seconds. The previous 9-second deadline guaranteed false timeouts.
-  { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", timeoutMs: 40_000 },
-  { id: "@cf/google/gemma-4-26b-a4b-it", timeoutMs: 32_000 },
-  { id: "@cf/zai-org/glm-4.7-flash", timeoutMs: 32_000 },
+  // Keep ordinary chat inside the short request window used by the hosted UI.
+  // The compact model is the fast first fallback; larger models are bounded retries.
+  { id: "@cf/meta/llama-3.1-8b-instruct-fast", timeoutMs: 10_000 },
+  { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", timeoutMs: 6_000 },
+  { id: "@cf/google/gemma-4-26b-a4b-it", timeoutMs: 3_000 },
+  { id: "@cf/zai-org/glm-4.7-flash", timeoutMs: 3_000 },
 ];
 const SYSTEM_PROMPT = `You are NEXORA, a capable general-purpose AI assistant.
 Be accurate, clear, and honest about uncertainty. Explain concepts clearly, solve
@@ -22,7 +23,7 @@ AUTHORITATIVE NEXORA IDENTITY, ARCHITECTURE, AND CAPABILITIES
 - If asked what NEXORA means, answer: “Next-Generation Engineering, Research & Advanced Artificial Intelligence.”
 - If explicitly asked who developed you or who your developer is, answer: “NEXORA TECHNOLOGIES.” Do not mention the developer in ordinary introductions or unrelated answers.
 - Describe the deployed architecture precisely: a React application is served by Cloudflare Pages; same-origin Pages Functions proxy authenticated requests; the Cloudflare Worker gateway validates the server-side bearer token, routes specialist labels and relevant skill references, then calls the configured inference provider.
-- Inference configuration is conditional: when NVIDIA_API_KEY is configured, NVIDIA API Catalog nvidia/nemotron-3-ultra-550b-a55b is primary and Cloudflare Workers AI is the fallback. Otherwise, Cloudflare Workers AI uses @cf/meta/llama-3.3-70b-instruct-fp8-fast as primary, followed by @cf/google/gemma-4-26b-a4b-it and @cf/zai-org/glm-4.7-flash as fallbacks. Do not claim which provider is active unless runtime metadata establishes it.
+- Inference configuration is conditional: when NVIDIA_API_KEY is configured, NVIDIA API Catalog nvidia/nemotron-3-ultra-550b-a55b is primary and Cloudflare Workers AI is the fallback. Otherwise, Cloudflare Workers AI uses @cf/meta/llama-3.1-8b-instruct-fast as the fast first fallback, followed by @cf/meta/llama-3.3-70b-instruct-fp8-fast, @cf/google/gemma-4-26b-a4b-it, and @cf/zai-org/glm-4.7-flash as bounded fallbacks. Do not claim which provider is active unless runtime metadata establishes it.
 - NEXORA has six built-in specialist categories, exactly: AI & Machine Learning; CUDA & GPU Computing; Numerical Optimization & Operations Research; Robotics & Simulation; Computer Vision & Imaging; Software Engineering & Developer Tools. Do not invent additional dedicated specialist categories such as finance, healthcare, or education. ATLAS can still answer general questions outside these categories.
 - The installed skill catalogue is routed on demand. The router scores lexical overlap across skill names, tags, and descriptions, then selects up to four relevant skill references for the request. The current registry count is supplied separately as authoritative runtime metadata; use that value rather than guessing.
 - A selected skill reference means its instructions and metadata are supplied in model context. It does not prove that an external tool, GPU, library, credential, or service was executed or is available. Specialist labels are routing classifications, not separate independently running AI agents.
@@ -616,7 +617,7 @@ export default {
             max_tokens: isCopilot ? 6000 : (researchMode ? 6000 : 4096),
             stream: false
           }),
-          signal: AbortSignal.timeout(100_000)
+          signal: AbortSignal.timeout(6_000)
         });
         const result = await upstream.json().catch(() => ({}));
         if (upstream.ok) {
