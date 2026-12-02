@@ -169,6 +169,48 @@ test("Exhausted Workers AI free allocation is surfaced instead of hidden as a ge
 });
 
 
+test("All eight agent stages use the OpenRouter free-only fallback when NVIDIA is unavailable", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    calls.push(body);
+    const system = body.messages[0].content;
+    let content;
+    if (system.includes("Reviewer Agent")) {
+      content = JSON.stringify({ complete: true, issues: [], revision_instructions: "" });
+    } else if (system.includes("Writer Agent")) {
+      content = "# Complete free-tier report\\n\\nExecutive summary, architecture, implementation, operations, risks, validation, and conclusion are included.";
+    } else if (system.includes("Chief Agent")) {
+      content = "Chief execution strategy: prioritize the task, split architecture, implementation, testing, research and source discovery into independent workstreams, require evidence for factual claims, identify dependencies, and direct the Writer to consolidate results and the Reviewer to audit correctness, security, completeness and citations.";
+    } else {
+      const focus = system.match(/You are the NEXORA (.+?) Specialist\\./)?.[1] || "Specialist";
+      content = `Assessment for ${focus}: ${(`The ${focus} workstream evaluates concrete design constraints, evidence provenance, operational assumptions, failure modes, dependencies, security boundaries, measurable acceptance criteria, and implementation sequencing. Recommendations include documenting interfaces, validating each assumption, creating focused automated tests, tracking unresolved risks, measuring actual outcomes, and preserving a tested rollback path. `).repeat(3)}`;
+    }
+    return new Response(JSON.stringify({
+      model: "nvidia/nemotron-3-ultra-550b-a55b",
+      choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const result = await runNexoraAgentTeam({
+      prompt: "Build a resilient free-tier multi-agent research platform",
+      env: { OPENROUTER_API_KEY: "test-only-openrouter-key" }
+    });
+    assert.equal(result.chief.status, "completed");
+    assert.equal(result.chief.provider, "OpenRouter Free Models Router");
+    assert.equal(result.executionSummary.completedSpecialists, 5);
+    assert.equal(result.agents.every(agent => agent.provider === "OpenRouter Free Models Router"), true);
+    assert.equal(result.writer.provider, "OpenRouter Free Models Router");
+    assert.equal(result.reviewer.provider, "OpenRouter Free Models Router");
+    assert.equal(result.reportComplete, true);
+    assert.equal(calls.length, 8);
+    assert.equal(calls.every(call => call.model === "openrouter/free"), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("All eight agent stages execute through NVIDIA with Nemotron thinking disabled", async () => {
   const originalFetch = globalThis.fetch;
   const calls = [];
