@@ -102,6 +102,7 @@ async function generateNexoraAgentResponse(history, signal) {
       plan: Array.isArray(payload.plan) ? payload.plan : [],
       agents: Array.isArray(payload.agents) ? payload.agents : [],
       progress: Array.isArray(payload.progress) ? payload.progress : [],
+      chief: payload.chief || null,
       planner: payload.planner || null,
       writer: payload.writer || null,
       reviewer: payload.reviewer || null,
