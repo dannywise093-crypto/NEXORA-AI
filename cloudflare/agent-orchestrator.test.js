@@ -42,7 +42,7 @@ function mockEnvironment({ reviewComplete = true } = {}) {
   };
 }
 
-test("Deterministic plan runs six specialists, Writer and optional Reviewer, then audits citations", async () => {
+test("Deterministic plan runs five specialists, Writer and optional Reviewer, then audits citations", async () => {
   const mock = mockEnvironment();
   const result = await runNexoraAgentTeam({
     prompt: "Design a secure research platform",
@@ -53,11 +53,11 @@ test("Deterministic plan runs six specialists, Writer and optional Reviewer, the
   });
   assert.equal(result.answer.includes("Complete technical report"), true);
   assert.equal(result.orchestration, "completed");
-  assert.equal(result.executionSummary.completedSpecialists, 6);
+  assert.equal(result.executionSummary.completedSpecialists, 5);
   assert.equal(result.executionSummary.invalidSpecialists, 0);
   assert.equal(result.agents.every(agent => agent.status === "completed" && agent.durationMs >= 0), true);
-  assert.equal(result.plan.length, 6);
-  assert.equal(result.agents.length, 6);
+  assert.equal(result.plan.length, 5);
+  assert.equal(result.agents.length, 5);
   assert.equal(result.reviewer.complete, true);
   assert.equal(result.reviewer.revisionStatus, "disabled_for_latency");
   assert.equal(result.sourceAudit.matchedCitationCount, 1);
@@ -66,7 +66,7 @@ test("Deterministic plan runs six specialists, Writer and optional Reviewer, the
   assert.equal(result.sourceAudit.verifiedPageCount, 1);
   assert.equal(result.sourceAudit.verifiedCitationCount, 1);
   assert.equal(result.sourceVerification.verified, 1);
-  assert.equal(mock.calls.length, 8);
+  assert.equal(mock.calls.length, 7);
 });
 
 test("Reviewer findings do not block delivery with a slow revision pass", async () => {
@@ -107,7 +107,7 @@ test("Source audit flags citations that are not in the retrieved source manifest
 
 test("Acknowledgement-only specialist responses are rejected and reported as partial execution", async () => {
   const result = await runNexoraAgentTeam({
-    prompt: "Perform a six-discipline architecture and security assessment",
+    prompt: "Perform a five-agent coding and research assessment",
     env: {
       AI: {
         async run(_model, input) {
@@ -121,7 +121,7 @@ test("Acknowledgement-only specialist responses are rejected and reported as par
   });
   assert.equal(result.orchestration, "partial");
   assert.equal(result.executionSummary.completedSpecialists, 0);
-  assert.equal(result.executionSummary.invalidSpecialists, 6);
+  assert.equal(result.executionSummary.invalidSpecialists, 5);
   assert.equal(result.agents.every(agent => agent.status === "invalid_output"), true);
 });
 
