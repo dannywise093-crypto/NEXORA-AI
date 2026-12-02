@@ -75,7 +75,7 @@ test("Reviewer findings do not block delivery with a slow revision pass", async 
   assert.equal(result.reviewer.complete, false);
   assert.equal(result.reviewer.revisionStatus, "disabled_for_latency");
   assert.equal(result.answer, "Complete technical report. See https://example.com/source for the source.");
-  assert.equal(mock.calls.length, 8);
+  assert.equal(mock.calls.length, 7);
 });
 
 test("Source audit flags citations that are not in the retrieved source manifest", async () => {
