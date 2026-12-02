@@ -1,0 +1,85 @@
+name: NEXORA live inference smoke test
+
+on:
+  push:
+    paths:
+      - ".github/workflows/nexora-live-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Wait for Pages gateway proxy
+        env:
+          APP_URL: https://nexora-ai-9i7.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.APP_URL;
+          let ready = false;
+          for (let attempt = 1; attempt <= 30; attempt++) {
+            try {
+              const response = await fetch(base + "/api/health", { signal: AbortSignal.timeout(8000) });
+              if (response.ok) {
+                const health = await response.json();
+                console.log(JSON.stringify({ pagesProxy: "reachable", workerStatus: health.status, openrouterConfigured: health.openrouterConfigured, provider: health.provider }));
+                ready = true;
+                break;
+              }
+              console.log("Pages proxy not ready yet; HTTP " + response.status);
+            } catch (error) {
+              console.log("Waiting for Pages proxy: " + String(error).slice(0, 160));
+            }
+            await new Promise(resolve => setTimeout(resolve, 10000));
+          }
+          if (!ready) throw new Error("Pages gateway proxy did not become ready.");
+          NODE
+      - name: Verify OpenRouter free inference
+        env:
+          APP_URL: https://nexora-ai-9i7.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch(process.env.APP_URL + "/api/openrouter-health", { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+          const result = await response.json();
+          console.log(JSON.stringify(result));
+          if (!response.ok || result.status !== "ok" || result.provider !== "OpenRouter Free Models Router") throw new Error("OpenRouter live inference check failed: " + result.status);
+          NODE
+      - name: Execute all eight NEXORA agents through the live app gateway
+        env:
+          APP_URL: https://nexora-ai-9i7.pages.dev
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch(process.env.APP_URL + "/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              agentMode: true,
+              messages: [{ role: "user", content: "Run a live NEXORA system readiness assessment. Provide concise, distinct findings for architecture, implementation, testing, deep research, and deep search, then produce and review a final report. Clearly state this is a connectivity smoke test." }]
+            }),
+            signal: AbortSignal.timeout(180000)
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error("Agent gateway returned HTTP " + response.status + ": " + JSON.stringify(result).slice(0, 1200));
+          const providers = [...new Set([result.chief?.provider, ...(result.agents || []).map(agent => agent.provider), result.writer?.provider, result.reviewer?.provider].filter(Boolean))];
+          const summary = {
+            orchestration: result.orchestration, chief: result.chief?.status,
+            completedSpecialists: result.executionSummary?.completedSpecialists,
+            plannedSpecialists: result.executionSummary?.plannedSpecialists,
+            agents: (result.agents || []).map(agent => ({ id: agent.id, status: agent.status })),
+            writer: result.writer?.status, reviewer: result.reviewer?.status,
+            reviewerComplete: result.reviewer?.complete, reportComplete: result.reportComplete, providers
+          };
+          console.log(JSON.stringify(summary, null, 2));
+          if (result.orchestration !== "completed" || result.chief?.status !== "completed" ||
+              result.executionSummary?.completedSpecialists !== 5 || result.executionSummary?.plannedSpecialists !== 5 ||
+              !Array.isArray(result.agents) || result.agents.length !== 5 ||
+              !result.agents.every(agent => agent.status === "completed") ||
+              result.writer?.status !== "completed" || result.reviewer?.status !== "completed" ||
+              result.reviewer?.complete !== true || result.reportComplete !== true) {
+            throw new Error("The live eight-stage NEXORA orchestration did not complete every stage.");
+          }
+          NODE

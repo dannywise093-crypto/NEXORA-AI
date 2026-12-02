@@ -324,6 +324,32 @@ export default {
       const health = await checkProviderHealth(env);
       return json(health);
     }
+    if (url.pathname === "/api/openrouter-health") {
+      if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { allow: "GET" });
+      if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
+      if (!env.OPENROUTER_API_KEY) return json({ status: "missing_key", configured: false }, 503);
+      const startedAt = Date.now();
+      try {
+        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + env.OPENROUTER_API_KEY, "Content-Type": "application/json", Accept: "application/json", "X-Title": "NEXORA AI provider health check" },
+          body: JSON.stringify({ model: "openrouter/free", messages: [{ role: "user", content: "Reply with the single word OK." }], max_tokens: 8, temperature: 0, stream: false }),
+          signal: AbortSignal.timeout(12_000)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) return json({
+          status: response.status === 401 ? "unauthorized" : response.status === 429 ? "rate_limited" : response.status === 402 ? "payment_required" : "provider_error",
+          configured: true, httpStatus: response.status, latencyMs: Date.now() - startedAt,
+          detail: cleanText(data?.error?.message || data?.message || "OpenRouter request failed.", 180)
+        }, 502);
+        const answer = data?.choices?.[0]?.message?.content;
+        if (typeof answer !== "string" || !answer.trim()) return json({ status: "invalid_response", configured: true, httpStatus: response.status, latencyMs: Date.now() - startedAt }, 502);
+        return json({ status: "ok", configured: true, provider: "OpenRouter Free Models Router", model: data?.model || "openrouter/free", latencyMs: Date.now() - startedAt });
+      } catch (error) {
+        const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";
+        return json({ status: timeout ? "timeout" : "connection_error", configured: true, latencyMs: Date.now() - startedAt }, 502);
+      }
+    }
     if (url.pathname === "/api/skills") {
       if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { allow: "GET" });
       if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);

@@ -66,6 +66,40 @@ test("health and provider discovery preserve NVIDIA as primary when configured",
   assert.equal(providerBody.providers.atlas.role, "fallback");
 });
 
+test("OpenRouter health endpoint requires auth and verifies a real free-router completion", async () => {
+  const denied = await worker.fetch(request("/api/openrouter-health", { auth: false }), {
+    ...envWith(async () => ({})), OPENROUTER_API_KEY: "test-only-openrouter-key"
+  });
+  assert.equal(denied.status, 401);
+  const missing = await worker.fetch(request("/api/openrouter-health"), envWith(async () => ({})));
+  assert.equal(missing.status, 503);
+  assert.equal((await missing.json()).status, "missing_key");
+
+  const originalFetch = globalThis.fetch;
+  let upstream;
+  globalThis.fetch = async (url, init) => {
+    upstream = { url: String(url), init };
+    return new Response(JSON.stringify({ model: "test/free-model", choices: [{ message: { content: "OK" } }] }), {
+      status: 200, headers: { "content-type": "application/json" }
+    });
+  };
+  try {
+    const response = await worker.fetch(request("/api/openrouter-health"), {
+      ...envWith(async () => ({})), OPENROUTER_API_KEY: "test-only-openrouter-key"
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.status, "ok");
+    assert.equal(body.provider, "OpenRouter Free Models Router");
+    assert.equal(body.model, "test/free-model");
+    assert.equal(upstream.url, "https://openrouter.ai/api/v1/chat/completions");
+    assert.equal(upstream.init.headers.Authorization, "Bearer test-only-openrouter-key");
+    assert.equal(JSON.parse(upstream.init.body).model, "openrouter/free");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("provider discovery exposes OpenRouter as an optional free-only inference fallback", async () => {
   const env = { ...envWith(async () => ({})), OPENROUTER_API_KEY: "test-only-openrouter-key" };
   const health = await worker.fetch(request("/api/health"), env);
