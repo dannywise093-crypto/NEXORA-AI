@@ -66,7 +66,7 @@ test("Deterministic plan runs five specialists, Writer and optional Reviewer, th
   assert.equal(result.sourceAudit.verifiedPageCount, 1);
   assert.equal(result.sourceAudit.verifiedCitationCount, 1);
   assert.equal(result.sourceVerification.verified, 1);
-  assert.equal(mock.calls.length, 7);
+  assert.equal(mock.calls.length, 8);
 });
 
 test("Reviewer findings do not block delivery with a slow revision pass", async () => {
@@ -75,7 +75,7 @@ test("Reviewer findings do not block delivery with a slow revision pass", async 
   assert.equal(result.reviewer.complete, false);
   assert.equal(result.reviewer.revisionStatus, "disabled_for_latency");
   assert.equal(result.answer, "Complete technical report. See https://example.com/source for the source.");
-  assert.equal(mock.calls.length, 7);
+  assert.equal(mock.calls.length, 8);
 });
 
 test("Source audit flags citations that are not in the retrieved source manifest", async () => {
