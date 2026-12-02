@@ -184,7 +184,7 @@ test("All eight agent stages use the OpenRouter free-only fallback when NVIDIA i
     } else if (system.includes("Chief Agent")) {
       content = "Chief execution strategy: prioritize the task, split architecture, implementation, testing, research and source discovery into independent workstreams, require evidence for factual claims, identify dependencies, and direct the Writer to consolidate results and the Reviewer to audit correctness, security, completeness and citations.";
     } else {
-      const focus = system.match(/You are the NEXORA (.+?) Specialist\\./)?.[1] || "Specialist";
+      const focus = system.match(/You are the NEXORA (.+?) Specialist\./)?.[1] || "Specialist";
       content = `Assessment for ${focus}: ${(`The ${focus} workstream evaluates concrete design constraints, evidence provenance, operational assumptions, failure modes, dependencies, security boundaries, measurable acceptance criteria, and implementation sequencing. Recommendations include documenting interfaces, validating each assumption, creating focused automated tests, tracking unresolved risks, measuring actual outcomes, and preserving a tested rollback path. `).repeat(3)}`;
     }
     return new Response(JSON.stringify({
