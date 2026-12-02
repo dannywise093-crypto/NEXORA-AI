@@ -295,13 +295,41 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
     }
   }
 
-  const writer = await callModel(
-    env,
-    "You are the NEXORA Writer Agent. Produce a complete, well-structured technical report from the specialist execution record. Include executive summary, architecture, security, implementation phases, operations/observability, risks, validation plan, and conclusion. Treat only status=completed findings as completed specialist work. Explicitly list unavailable or invalid_output workstreams as gaps; never invent findings to fill them or claim all six completed when any failed quality validation. Distinguish source-supported facts from recommendations. Cite only exact URLs in the source manifest; do not invent citations. If evidence is snippet-only, say so. Finish every section and the report; do not leave a heading unfinished.",
-    `Mode: ${mode}\nUser task: ${task}\n\nSource manifest:\n${JSON.stringify(sourceManifest)}\n\nSpecialist execution record and findings:\n${specialistResults.map(item => `## ${item.focus} Specialist [${item.status}; ${item.provider}; ${item.model}; ${item.durationMs ?? 0}ms]\nValidation: ${item.validation || "not_recorded"}\n${item.findings}`).join("\n\n")}\n\nWrite a complete report. Make execution gaps prominent and do not disguise invalid outputs as findings.`,
-    5200,
-    "reasoning"
-  );
+  let writer;
+  try {
+    writer = await callModel(
+      env,
+      "You are the NEXORA Writer Agent. Produce a complete, well-structured technical report from the five-specialist execution record. Include executive summary, architecture, security, implementation phases, operations/observability, risks, validation plan, and conclusion. Treat only status=completed findings as completed specialist work. Explicitly list unavailable or invalid_output workstreams as gaps; never invent findings to fill them or claim all five completed when any failed quality validation. Distinguish source-supported facts from recommendations. Cite only exact URLs in the source manifest; do not invent citations. If evidence is snippet-only, say so. Finish every section and the report; do not leave a heading unfinished.",
+      `Mode: ${mode}\nUser task: ${task}\n\nSource manifest:\n${JSON.stringify(sourceManifest)}\n\nSpecialist execution record and findings:\n${specialistResults.map(item => `## ${item.focus} Specialist [${item.status}; ${item.provider}; ${item.model}; ${item.durationMs ?? 0}ms]\nValidation: ${item.validation || "not_recorded"}\n${item.findings}`).join("\n\n")}\n\nWrite a complete report. Make execution gaps prominent and do not disguise invalid outputs as findings.`,
+      5200,
+      "reasoning"
+    );
+  } catch (error) {
+    const completed = specialistResults.filter(item => item.status === "completed");
+    const gaps = specialistResults.filter(item => item.status !== "completed");
+    writer = {
+      answer: [
+        "# NEXORA Multi-Agent Execution Report",
+        "",
+        "## Execution status",
+        "The Writer Agent could not obtain an inference response. This is a transparent fallback record, not a completed Writer Agent synthesis.",
+        "",
+        `Specialists completed: ${completed.length}/5.`,
+        "",
+        "## Completed specialist findings",
+        ...completed.map(item => `### ${item.focus}\n${item.findings}`),
+        "",
+        "## Execution gaps",
+        ...(gaps.length ? gaps.map(item => `- ${item.focus}: ${item.status} — ${item.findings}`) : ["- No specialist execution gaps were reported."]),
+        "",
+        "## Writer failure",
+        cleanText(error?.message, 300) || "Writer inference unavailable."
+      ].join("\n"),
+      provider: "unavailable",
+      model: "none",
+      finishReason: "fallback"
+    };
+  }
 
   let reviewer = { provider: "skipped", model: "none", answer: "" };
   let review = {};
