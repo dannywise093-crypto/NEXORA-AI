@@ -42,7 +42,7 @@ function mockEnvironment({ reviewComplete = true } = {}) {
   };
 }
 
-test("Deterministic plan runs five specialists, Writer and optional Reviewer, then audits citations", async () => {
+test("Chief Agent supervises five specialists, Writer and Reviewer, then audits citations", async () => {
   const mock = mockEnvironment();
   const result = await runNexoraAgentTeam({
     prompt: "Design a secure research platform",
@@ -172,7 +172,7 @@ test("Exhausted Workers AI free allocation is surfaced instead of hidden as a ge
   assert.equal(result.reviewer.status, "unavailable");
   assert.equal(result.reportComplete, false);
   assert.equal(result.agents.every(agent => /daily free allocation/i.test(agent.findings)), true);
-  assert.equal(result.modelStrategy.providerStrategy, "parallel-first-success");
+  assert.equal(result.modelStrategy.providerStrategy, "sequential-model-and-key-failover");
 });
 
 
