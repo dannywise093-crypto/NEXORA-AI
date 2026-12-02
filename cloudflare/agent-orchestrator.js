@@ -87,9 +87,9 @@ async function withNvidiaRequestSlot(work) {
   try {
     return await work();
   } finally {
-    activeNvidiaRequests -= 1;
     const next = nvidiaRequestWaiters.shift();
-    if (next) next();
+    if (next) next(); // Transfer the held slot directly to the queued request.
+    else activeNvidiaRequests -= 1;
   }
 }
 
