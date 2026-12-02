@@ -3,7 +3,11 @@ let workersAiQuotaBlockedUntil = 0;
 
 function blockWorkersAiAfterQuotaError(error) {
   const message = String(error?.message || error || "");
-  if (!/daily free allocation|used up.*allocation|26815778|4006/.test(message.toLowerCase())) return;
+  // Cloudflare may expose the exhausted daily Workers AI allowance as a
+  // human-readable allocation message, an account_limited provider status,
+  // or its numeric error code. Treat all of these as the same account-wide
+  // quota condition so the orchestrator does not keep retrying a dead fallback.
+  if (!/daily free allocation|used up.*allocation|account[_ -]?limited|error[^\\n]{0,40}3036|\\b3036\\b|26815778|\\b4006\\b/i.test(message)) return;
   const now = new Date();
   workersAiQuotaBlockedUntil = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
 }
