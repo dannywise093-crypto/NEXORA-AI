@@ -579,6 +579,7 @@ export default {
           orchestrationModel: "nexora-multi-agent",
           agentMode: true,
           orchestration: teamResult.orchestration,
+          chief: teamResult.chief,
           planner: teamResult.planner,
           plan: teamResult.plan,
           agents: teamResult.agents,
@@ -589,7 +590,7 @@ export default {
           sourceVerification: teamResult.sourceVerification,
           reportComplete: teamResult.reportComplete,
           progress: [
-            { id: "planner", label: "Chief Agent · planning", status: "completed" },
+            { id: "planner", label: "Chief Agent · planning", status: teamResult.chief?.status || "unknown" },
             ...teamResult.agents.map(agent => ({ id: agent.id, label: agent.focus + " Agent", status: agent.status })),
             { id: "writer", label: "Writer Agent · report synthesis", status: teamResult.writer?.status || "unknown" },
             { id: "reviewer", label: "Reviewer Agent · quality audit", status: teamResult.reviewer.status }
