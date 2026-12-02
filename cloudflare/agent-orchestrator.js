@@ -1,4 +1,12 @@
 const FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+let workersAiQuotaBlockedUntil = 0;
+
+function blockWorkersAiAfterQuotaError(error) {
+  const message = String(error?.message || error || "");
+  if (!/daily free allocation|used up.*allocation|26815778|4006/.test(message.toLowerCase())) return;
+  const now = new Date();
+  workersAiQuotaBlockedUntil = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+}
 const MAX_TASKS = 5;
 const MAX_EVIDENCE_CHARS = 18000;
 const MAX_FINDING_CHARS = 9000;
@@ -114,7 +122,9 @@ async function callModel(env, system, prompt, maxTokens = 2400, profile = "reaso
     }
   }
 
-  if (env.AI?.run) {
+  if (env.AI?.run && Date.now() < workersAiQuotaBlockedUntil) {
+    attempts.push("Cloudflare Workers AI: daily free allocation previously exhausted; fallback paused until the next UTC day.");
+  } else if (env.AI?.run) {
     candidates.push((async () => {
       let timer;
       try {
@@ -134,7 +144,8 @@ async function callModel(env, system, prompt, maxTokens = 2400, profile = "reaso
           finishReason: "unknown"
         };
       } catch (error) {
-        attempts.push(`Cloudflare Workers AI: ${cleanText(error?.message, 140)}`);
+        blockWorkersAiAfterQuotaError(error);
+        attempts.push(`Cloudflare Workers AI: ${cleanText(error?.message, 180)}`);
         throw error;
       } finally {
         clearTimeout(timer);
@@ -430,7 +441,14 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
       reviewerStatus: reviewer.provider === "unavailable" ? "unavailable" : (typeof review.complete === "boolean" && Array.isArray(review.issues) ? "completed" : "invalid_response"),
       totalSpecialistDurationMs: specialistResults.reduce((sum, item) => sum + (item.durationMs || 0), 0)
     },
-    modelStrategy: { specialistProfile: "fast", reasoningProfile: "reasoning", configuredFallback: FALLBACK_MODEL },
+    modelStrategy: {
+      specialistProfile: "fast",
+      writerProfile: "fast",
+      reviewerProfile: "fast",
+      providerStrategy: "parallel-first-success",
+      configuredFallback: FALLBACK_MODEL,
+      workersAiQuotaBlocked: Date.now() < workersAiQuotaBlockedUntil
+    },
     reportComplete: writer.provider !== "unavailable" && reportFinishReason !== "length" && !/\b(?:to be continued|continued in next|unfinished section)\b/i.test(finalAnswer) && !finalAnswer.trim().endsWith(":")
   };
 }
