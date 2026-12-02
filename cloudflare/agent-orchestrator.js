@@ -95,16 +95,20 @@ const nvidiaRequestWaiters = [];
 const MAX_NVIDIA_CONCURRENCY = 3;
 
 async function withNvidiaRequestSlot(work) {
-  if (activeNvidiaRequests >= MAX_NVIDIA_CONCURRENCY) {
+  // Queue newcomers behind existing waiters so a newly arriving request cannot
+  // steal a permit that has just been released to the queue head.
+  if (activeNvidiaRequests >= MAX_NVIDIA_CONCURRENCY || nvidiaRequestWaiters.length > 0) {
     await new Promise(resolve => nvidiaRequestWaiters.push(resolve));
+    // The permit is transferred by the releasing request; do not increment here.
+  } else {
+    activeNvidiaRequests += 1;
   }
-  activeNvidiaRequests += 1;
   try {
     return await work();
   } finally {
-    activeNvidiaRequests -= 1;
     const next = nvidiaRequestWaiters.shift();
     if (next) next();
+    else activeNvidiaRequests -= 1;
   }
 }
 
