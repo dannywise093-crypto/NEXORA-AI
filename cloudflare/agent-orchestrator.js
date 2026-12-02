@@ -298,10 +298,16 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
     `User task: ${task}\n\nAssigned specialist workstreams:\n${plan.map(item => `- ${item.focus}: ${item.question}`).join("\n")}\n\nShared evidence available: ${combinedEvidencePacket.slice(0, 3500)}\n\nReturn a concise operational plan.`,
     700,
     "fast"
-  ).then(result => ({
-    status: "completed", provider: result.provider, model: result.model,
-    findings: result.answer, finishReason: result.finishReason || "unknown"
-  })).catch(error => ({
+  ).then(result => {
+    const validation = validateSpecialistFinding(result.answer, task);
+    return {
+      status: validation.valid ? "completed" : "invalid_output",
+      provider: result.provider, model: result.model,
+      findings: validation.valid ? result.answer : `Chief Agent output rejected by quality gate (${validation.reason}); a substantive supervisory strategy was not returned.`,
+      validation: validation.reason,
+      finishReason: result.finishReason || "unknown"
+    };
+  }).catch(error => ({
     status: "unavailable", provider: "unavailable", model: "none",
     findings: cleanText(error?.message, 300), finishReason: "failed"
   }));
