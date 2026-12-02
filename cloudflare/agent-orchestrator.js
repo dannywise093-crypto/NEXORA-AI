@@ -119,7 +119,7 @@ async function withNvidiaRequestSlot(work) {
 async function callModel(env, system, prompt, maxTokens = 900, profile = "fast") {
   const messages = [{ role: "system", content: system }, { role: "user", content: prompt }];
   const configuredKeys = [...new Set([env.NVIDIA_API_KEY, env.NVIDIA_API_KEY_2].filter(Boolean))];
-  if (!configuredKeys.length && !env.AI?.run) {
+  if (!configuredKeys.length && !env.OPENROUTER_API_KEY && !env.AI?.run) {
     throw new Error("No inference provider is configured. Configure NVIDIA_API_KEY or the Cloudflare AI binding.");
   }
 
