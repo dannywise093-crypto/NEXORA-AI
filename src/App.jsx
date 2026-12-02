@@ -41,40 +41,55 @@ function AtlasLogo({ className = "" }) {
 
 function AgentControlCenter({ run }) {
   if (!run) return null;
-  // Keep every role visible in the same execution timeline, even when an
-  // API response supplies only a partial progress list.
   const reportedProgress = Array.isArray(run.progress) ? run.progress : [];
   const reportedStatus = id => reportedProgress.find(item => item.id === id || item.id === (id === "planner" ? "chief" : id))?.status;
   const configuredSpecialists = [
-    { id: "coding_architect", focus: "Coding Agent 1 · Software Architecture" },
-    { id: "coding_implementation", focus: "Coding Agent 2 · Full-Stack Implementation" },
-    { id: "coding_quality", focus: "Coding Agent 3 · Debugging and Test Engineering" },
-    { id: "deep_research", focus: "Deep Research Agent" },
-    { id: "deep_search", focus: "Deep Search Agent" }
+    { id: "coding_architect", label: "Coding Agent 1 · Software Architecture" },
+    { id: "coding_implementation", label: "Coding Agent 2 · Full-Stack Implementation" },
+    { id: "coding_quality", label: "Coding Agent 3 · Debugging & Test Engineering" },
+    { id: "deep_research", label: "Deep Research Agent" },
+    { id: "deep_search", label: "Deep Search Agent" }
   ];
   const returnedSpecialists = Array.isArray(run.agents) ? run.agents : [];
-  const specialistSource = returnedSpecialists.length ? returnedSpecialists : configuredSpecialists;
-  const specialistSteps = specialistSource.map(agent => ({
-    id: agent.id,
-    label: agent.focus,
-    status: agent.status || reportedStatus(agent.id) || "not reported"
-  }));
   const progress = [
-    { id: "planner", label: "Chief Agent", status: reportedStatus("planner") || "completed" },
-    ...specialistSteps,
-    { id: "writer", label: "Writer Agent", status: reportedStatus("writer") || (run.executionSummary?.writerProvider || run.model ? "completed" : "unknown") },
-    { id: "reviewer", label: "Reviewer Agent", status: run.reviewer?.status || reportedStatus("reviewer") || "unknown" }
+    { id: "planner", label: "Chief Agent", status: reportedStatus("planner") || run.planner?.status || "not reported" },
+    ...configuredSpecialists.map(configured => {
+      const result = returnedSpecialists.find(agent => agent.id === configured.id);
+      return {
+        id: configured.id,
+        label: configured.label,
+        status: result?.status || reportedStatus(configured.id) || "not returned",
+        provider: result?.provider,
+        model: result?.model
+      };
+    }),
+    { id: "writer", label: "Writer Agent", status: run.writer?.status || run.executionSummary?.writerStatus || reportedStatus("writer") || "not reported" },
+    { id: "reviewer", label: "Reviewer Agent", status: run.reviewer?.status || reportedStatus("reviewer") || "not reported" }
   ];
-  const statusLabel = value => value === "completed" ? "Completed" : value === "running" ? "Working" : value === "failed" ? "Failed" : value;
+  const statusLabel = value => ({
+    completed: "Completed",
+    running: "Working",
+    failed: "Failed",
+    unavailable: "Unavailable",
+    invalid_output: "Invalid output",
+    invalid_response: "Invalid response",
+    not_returned: "No result returned",
+    not_started: "Not started"
+  }[value] || value);
+  const completedCount = progress.filter(agent => agent.status === "completed").length;
   return <section className="nexora-agent-control" aria-label="NEXORA Agent Control Center">
-    <header><div><b>NEXORA AGENT CONTROL CENTER</b><small>Supervised multi-agent execution record</small></div><span className={run.reportComplete ? "agent-quality-good" : "agent-quality-warning"}>{run.reportComplete ? "Report complete" : "Completion needs review"}</span></header>
+    <header><div><b>NEXORA AGENT CONTROL CENTER</b><small>Supervised multi-agent execution record · {completedCount}/8 completed</small></div><span className={run.reportComplete ? "agent-quality-good" : "agent-quality-warning"}>{run.reportComplete ? "Report complete" : "Completion needs review"}</span></header>
     <div className="nexora-agent-progress">{progress.map(agent => <div className="nexora-agent-step" key={agent.id}><span className={agent.status === "completed" ? "agent-step-dot done" : "agent-step-dot"} /><span>{agent.label}</span><b>{statusLabel(agent.status)}</b></div>)}</div>
-    <details className="nexora-agent-details"><summary>Inspect specialist findings ({(run.agents || []).length})</summary>
-      {(run.agents || []).map(agent => <article className="nexora-agent-finding" key={agent.id}><b>{agent.focus} Agent</b><p>{agent.findings || "No finding payload was returned."}</p><small>Inference: {agent.provider || "gateway"} · Model: {agent.model || "not reported"}</small></article>)}
+    <details className="nexora-agent-details"><summary>Inspect specialist findings ({returnedSpecialists.length}/5 returned)</summary>
+      {configuredSpecialists.map(configured => {
+        const agent = returnedSpecialists.find(item => item.id === configured.id);
+        return <article className="nexora-agent-finding" key={configured.id}><b>{configured.label}</b><p>{agent?.findings || "No specialist result was returned by the backend."}</p><small>Status: {statusLabel(agent?.status || "not_returned")} · Inference: {agent?.provider || "not reported"} · Model: {agent?.model || "not reported"}</small></article>;
+      })}
     </details>
-    {run.reviewer && <div className="nexora-agent-review"><b>Reviewer Agent · {run.reviewer.complete ? "Passed" : "Review notes"}</b><span>Revision: {run.reviewer.revisionStatus || "not reported"} · Model: {run.reviewer.model || "not reported"}</span>{run.reviewer.issues?.length > 0 && <ul>{run.reviewer.issues.map((issue,index)=><li key={index}>{issue}</li>)}</ul>}</div>}
-    {run.sourceAudit && <details className="nexora-agent-details"><summary>Source integrity audit</summary><p>{run.sourceAudit.note}</p><div className="agent-audit-counts"><span>Sources: {run.sourceAudit.sourceCount}</span><span>Matched citations: {run.sourceAudit.matchedCitationCount}</span><span>Unmatched URLs: {run.sourceAudit.unmatchedCitationCount}</span><span>Page contents fetched: No</span></div>{run.sourceAudit.unmatched?.length > 0 && <ul>{run.sourceAudit.unmatched.map(url=><li key={url}>{url}</li>)}</ul>}</details>}
-    <footer>Execution: {run.orchestration} · Final inference: {run.provider || "not reported"} · Model: {run.model || "not reported"}</footer>
+    {run.writer && <div className="nexora-agent-review"><b>Writer Agent · {statusLabel(run.writer.status || "not reported")}</b><span>Inference: {run.writer.provider || "not reported"} · Model: {run.writer.model || "not reported"}</span></div>}
+    {run.reviewer && <div className="nexora-agent-review"><b>Reviewer Agent · {run.reviewer.complete ? "Passed" : statusLabel(run.reviewer.status || "Review notes")}</b><span>Revision: {run.reviewer.revisionStatus || "not reported"} · Model: {run.reviewer.model || "not reported"}</span>{run.reviewer.issues?.length > 0 && <ul>{run.reviewer.issues.map((issue,index)=><li key={index}>{issue}</li>)}</ul>}</div>}
+    {run.sourceAudit && <details className="nexora-agent-details"><summary>Source integrity audit</summary><p>{run.sourceAudit.note}</p><div className="agent-audit-counts"><span>Sources: {run.sourceAudit.sourceCount}</span><span>Matched citations: {run.sourceAudit.matchedCitationCount}</span><span>Unmatched URLs: {run.sourceAudit.unmatchedCitationCount}</span><span>Pages verified: {run.sourceAudit.verifiedPageCount ?? 0}</span><span>Page contents fetched: {run.sourceAudit.pageContentsFetched ? "Yes" : "No"}</span></div>{run.sourceAudit.unmatched?.length > 0 && <ul>{run.sourceAudit.unmatched.map(url=><li key={url}>{url}</li>)}</ul>}</details>}
+    <footer>Execution: {run.orchestration || "unknown"} · Final inference: {run.provider || "not reported"} · Model: {run.model || "not reported"}</footer>
   </section>;
 }
 
