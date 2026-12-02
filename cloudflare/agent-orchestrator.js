@@ -154,6 +154,9 @@ async function callModel(env, system, prompt, maxTokens = 2400, profile = "reaso
   }
 
   if (!candidates.length) {
+    if (Date.now() < workersAiQuotaBlockedUntil) {
+      throw new Error("Cloudflare Workers AI daily free allocation is exhausted and fallback is paused until the next UTC day. NVIDIA inference is not configured or did not return within its deadline.");
+    }
     throw new Error("No inference provider is configured. Configure NVIDIA_API_KEY or the Cloudflare AI binding.");
   }
   try {
