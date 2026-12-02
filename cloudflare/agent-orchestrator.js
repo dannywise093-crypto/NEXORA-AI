@@ -68,52 +68,91 @@ const AGENT_MODELS = {
 
 async function callModel(env, system, prompt, maxTokens = 2400, profile = "reasoning") {
   const messages = [{ role: "system", content: system }, { role: "user", content: prompt }];
-  const keys = [env.NVIDIA_API_KEY, env.NVIDIA_API_KEY_2].filter(Boolean);
-  const models = AGENT_MODELS[profile] || AGENT_MODELS.reasoning;
-  // Bound each orchestration stage so slow inference cannot leave the browser
-  // waiting for several minutes. Backup attempts share one stage deadline.
-  const budgetMs = profile === "fast" ? 10_000 : 14_000;
-  const attemptMs = profile === "fast" ? 5_000 : 7_000;
-  const deadline = Date.now() + budgetMs;
+  const keys = [...new Set([env.NVIDIA_API_KEY, env.NVIDIA_API_KEY_2].filter(Boolean))];
+  // Specialist, writer and reviewer stages are latency-sensitive. Race the
+  // available providers instead of serially spending the entire budget on
+  // NVIDIA retries before trying Workers AI.
+  const models = profile === "fast"
+    ? [AGENT_MODELS.fast[0]]
+    : AGENT_MODELS.reasoning;
+  const timeoutMs = profile === "fast" ? 8_500 : 10_000;
+  const attempts = [];
+  const candidates = [];
+
   for (const model of models) {
     for (const key of keys) {
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) break;
-      try {
-        const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: maxTokens, stream: false }),
-          signal: AbortSignal.timeout(Math.min(attemptMs, remaining))
-        });
-        if (!response.ok) continue;
-        const data = await response.json().catch(() => ({}));
-        const answer = cleanText(data?.choices?.[0]?.message?.content, 16000);
-        if (answer) return {
-          answer,
-          provider: "NVIDIA API Catalog",
-          model,
-          finishReason: data?.choices?.[0]?.finish_reason || "unknown"
-        };
-      } catch {}
+      candidates.push((async () => {
+        try {
+          const response = await fetch("https://integrate.api.nvidia.com/v1/chat/completions", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: maxTokens, stream: false }),
+            signal: AbortSignal.timeout(timeoutMs)
+          });
+          if (!response.ok) {
+            const detail = cleanText(await response.text().catch(() => ""), 180);
+            attempts.push(`NVIDIA ${model}: HTTP ${response.status}${detail ? ` (${detail})` : ""}`);
+            throw new Error("NVIDIA inference request failed.");
+          }
+          const data = await response.json().catch(() => ({}));
+          const answer = cleanText(data?.choices?.[0]?.message?.content, 16000);
+          if (!answer) {
+            attempts.push(`NVIDIA ${model}: empty response`);
+            throw new Error("NVIDIA returned an empty response.");
+          }
+          return {
+            answer, provider: "NVIDIA API Catalog", model,
+            finishReason: data?.choices?.[0]?.finish_reason || "unknown"
+          };
+        } catch (error) {
+          if (!attempts.some(item => item.startsWith(`NVIDIA ${model}:`))) {
+            attempts.push(`NVIDIA ${model}: ${cleanText(error?.name === "TimeoutError" || error?.name === "AbortError" ? "request timed out" : error?.message, 140)}`);
+          }
+          throw error;
+        }
+      })());
     }
   }
+
   if (env.AI?.run) {
-    try {
-      const result = await Promise.race([
-        env.AI.run(FALLBACK_MODEL, { messages, max_tokens: maxTokens, temperature: 0.2 }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Workers AI fallback timed out")), 4_500))
-      ]);
-      const answer = cleanText(result?.response || result?.choices?.[0]?.message?.content, 16000);
-      if (answer) return {
-        answer,
-        provider: "Cloudflare Workers AI",
-        model: FALLBACK_MODEL,
-        finishReason: "unknown"
-      };
-    } catch {}
+    candidates.push((async () => {
+      let timer;
+      try {
+        const result = await Promise.race([
+          env.AI.run(FALLBACK_MODEL, { messages, max_tokens: maxTokens, temperature: 0.2 }),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error("Workers AI request timed out")), timeoutMs);
+          })
+        ]);
+        const answer = cleanText(result?.response || result?.choices?.[0]?.message?.content, 16000);
+        if (!answer) {
+          attempts.push(`Cloudflare Workers AI ${FALLBACK_MODEL}: empty response`);
+          throw new Error("Workers AI returned an empty response.");
+        }
+        return {
+          answer, provider: "Cloudflare Workers AI", model: FALLBACK_MODEL,
+          finishReason: "unknown"
+        };
+      } catch (error) {
+        attempts.push(`Cloudflare Workers AI: ${cleanText(error?.message, 140)}`);
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    })());
   }
-  throw new Error("NVIDIA and Cloudflare inference providers did not complete this agent task within the response time limit.");
+
+  if (!candidates.length) {
+    throw new Error("No inference provider is configured. Configure NVIDIA_API_KEY or the Cloudflare AI binding.");
+  }
+  try {
+    return await Promise.any(candidates);
+  } catch {
+    const detail = attempts.slice(0, 4).join("; ");
+    throw new Error(detail
+      ? `All configured inference attempts failed: ${detail}`
+      : "All configured inference providers failed or timed out.");
+  }
 }
 const MAX_SOURCE_PAGES = 8;
 const MAX_PAGE_BYTES = 48000;
