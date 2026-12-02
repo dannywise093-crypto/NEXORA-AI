@@ -41,11 +41,20 @@ function AtlasLogo({ className = "" }) {
 
 function AgentControlCenter({ run }) {
   if (!run) return null;
-  const progress = Array.isArray(run.progress) && run.progress.length ? run.progress : [
-    { id: "planner", label: "Chief Agent", status: "completed" },
-    ...(run.agents || []).map(agent => ({ id: agent.id, label: agent.focus + " Agent", status: agent.status || "completed" })),
-    { id: "writer", label: "Writer Agent", status: "completed" },
-    { id: "reviewer", label: "Reviewer Agent", status: run.reviewer?.status || "unknown" }
+  // Keep every role visible in the same execution timeline, even when an
+  // API response supplies only a partial progress list.
+  const reportedProgress = Array.isArray(run.progress) ? run.progress : [];
+  const reportedStatus = id => reportedProgress.find(item => item.id === id || item.id === (id === "planner" ? "chief" : id))?.status;
+  const specialistSteps = (run.agents || []).map(agent => ({
+    id: agent.id,
+    label: agent.focus,
+    status: agent.status || reportedStatus(agent.id) || "unknown"
+  }));
+  const progress = [
+    { id: "planner", label: "Chief Agent", status: reportedStatus("planner") || "completed" },
+    ...specialistSteps,
+    { id: "writer", label: "Writer Agent", status: reportedStatus("writer") || (run.executionSummary?.writerProvider || run.model ? "completed" : "unknown") },
+    { id: "reviewer", label: "Reviewer Agent", status: run.reviewer?.status || reportedStatus("reviewer") || "unknown" }
   ];
   const statusLabel = value => value === "completed" ? "Completed" : value === "running" ? "Working" : value === "failed" ? "Failed" : value;
   return <section className="nexora-agent-control" aria-label="NEXORA Agent Control Center">
