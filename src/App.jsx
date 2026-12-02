@@ -52,7 +52,7 @@ function AgentControlCenter({ run }) {
   ];
   const returnedSpecialists = Array.isArray(run.agents) ? run.agents : [];
   const progress = [
-    { id: "planner", label: "Chief Agent", status: reportedStatus("planner") || run.planner?.status || "not reported" },
+    { id: "planner", label: "Chief Agent", status: run.chief?.status || reportedStatus("planner") || run.planner?.status || "not reported" },
     ...configuredSpecialists.map(configured => {
       const result = returnedSpecialists.find(agent => agent.id === configured.id);
       return {
