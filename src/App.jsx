@@ -45,10 +45,19 @@ function AgentControlCenter({ run }) {
   // API response supplies only a partial progress list.
   const reportedProgress = Array.isArray(run.progress) ? run.progress : [];
   const reportedStatus = id => reportedProgress.find(item => item.id === id || item.id === (id === "planner" ? "chief" : id))?.status;
-  const specialistSteps = (run.agents || []).map(agent => ({
+  const configuredSpecialists = [
+    { id: "coding_architect", focus: "Coding Agent 1 · Software Architecture" },
+    { id: "coding_implementation", focus: "Coding Agent 2 · Full-Stack Implementation" },
+    { id: "coding_quality", focus: "Coding Agent 3 · Debugging and Test Engineering" },
+    { id: "deep_research", focus: "Deep Research Agent" },
+    { id: "deep_search", focus: "Deep Search Agent" }
+  ];
+  const returnedSpecialists = Array.isArray(run.agents) ? run.agents : [];
+  const specialistSource = returnedSpecialists.length ? returnedSpecialists : configuredSpecialists;
+  const specialistSteps = specialistSource.map(agent => ({
     id: agent.id,
     label: agent.focus,
-    status: agent.status || reportedStatus(agent.id) || "unknown"
+    status: agent.status || reportedStatus(agent.id) || "not reported"
   }));
   const progress = [
     { id: "planner", label: "Chief Agent", status: reportedStatus("planner") || "completed" },
