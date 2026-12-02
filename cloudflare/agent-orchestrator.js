@@ -189,6 +189,51 @@ async function callModel(env, system, prompt, maxTokens = 900, profile = "fast")
     }
   }
 
+  // Free-tier-first external fallback. The model is deliberately fixed to
+  // OpenRouter's free-only router so this integration cannot silently select
+  // a paid model. Free access remains rate-limited by OpenRouter.
+  if (env.OPENROUTER_API_KEY) {
+    let timer;
+    try {
+      const timeoutMs = 18_000;
+      const result = await Promise.race([
+        fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "X-Title": "NEXORA AI"
+          },
+          body: JSON.stringify({
+            model: "openrouter/free",
+            messages,
+            max_tokens: maxTokens,
+            temperature: 0.2,
+            stream: false
+          }),
+          signal: AbortSignal.timeout(timeoutMs)
+        }).then(async response => {
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            return { ok: false, status: response.status, detail: cleanText(data?.error?.message || data?.message || "", 160) };
+          }
+          const answer = cleanText(data?.choices?.[0]?.message?.content, 16000);
+          return answer
+            ? { ok: true, answer, model: data?.model || "openrouter/free", finishReason: data?.choices?.[0]?.finish_reason || "unknown" }
+            : { ok: false, status: response.status, detail: "empty model response" };
+        }),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("OpenRouter free inference timed out")), timeoutMs); })
+      ]);
+      if (result.ok) return { answer: result.answer, provider: "OpenRouter Free Models Router", model: result.model, finishReason: result.finishReason };
+      attempts.push(`OpenRouter free router: HTTP ${result.status}${result.detail ? ` (${result.detail})` : ""}`);
+    } catch (error) {
+      attempts.push(`OpenRouter free router: ${cleanText(error?.message, 160)}`);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   if (env.AI?.run && Date.now() < workersAiQuotaBlockedUntil) {
     attempts.push("Cloudflare Workers AI: daily free allocation previously exhausted; fallback paused until the next UTC day.");
   } else if (env.AI?.run) {
