@@ -291,9 +291,21 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
   // Use the deterministic five-specialist plan immediately. A separate
   // planner inference call added a full model round-trip before any specialist
   // could start and was a major source of end-to-end request timeouts.
-  const planner = { provider: "NEXORA deterministic planner", model: "built-in-five-specialist-plan" };
   const plan = defaultTasks(task);
-  const specialistResults = await Promise.all(plan.map(async item => {
+  const chiefPromise = callModel(
+    env,
+    "You are the NEXORA Chief Agent. You are the lead supervisor of five independent specialists. Create a concise execution strategy for the exact user task, assign priorities, identify dependencies, specify evidence requirements, and define what the Writer and Reviewer must verify. Do not claim that any specialist has completed work before receiving its result.",
+    `User task: ${task}\n\nAssigned specialist workstreams:\n${plan.map(item => `- ${item.focus}: ${item.question}`).join("\n")}\n\nShared evidence available: ${combinedEvidencePacket.slice(0, 3500)}\n\nReturn a concise operational plan.`,
+    700,
+    "fast"
+  ).then(result => ({
+    status: "completed", provider: result.provider, model: result.model,
+    findings: result.answer, finishReason: result.finishReason || "unknown"
+  })).catch(error => ({
+    status: "unavailable", provider: "unavailable", model: "none",
+    findings: cleanText(error?.message, 300), finishReason: "failed"
+  }));
+  const specialistPromise = Promise.all(plan.map(async item => {
     const startedAt = Date.now();
     try {
       const result = await callModel(
@@ -321,6 +333,7 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
       };
     }
   }));
+  const [chief, specialistResults] = await Promise.all([chiefPromise, specialistPromise]);
 
   // Identical responses are not independent specialist assessments.
   const acceptedFindings = [];
@@ -397,7 +410,8 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
     answer: finalAnswer,
     provider: finalProvider,
     model: finalModel,
-    planner: { provider: planner.provider, model: planner.model, status: "completed" },
+    chief,
+    planner: { provider: chief.provider, model: chief.model, status: chief.status },
     plan: plan.map(({ id, focus }) => ({ id, focus })),
     agents: specialistResults,
     writer: {
@@ -420,8 +434,9 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
       verified: verifiedPages.filter(page => page.fetchStatus === "verified").length,
       results: verifiedPages.map(({ provider, title, url, fetchStatus, httpStatus, contentType, latencyMs }) => ({ provider, title, url, fetchStatus, httpStatus, contentType, latencyMs }))
     },
-    orchestration: specialistResults.every(item => item.status === "completed") ? "completed" : "partial",
+    orchestration: chief.status === "completed" && specialistResults.every(item => item.status === "completed") ? "completed" : "partial",
     executionSummary: {
+      chiefStatus: chief.status,
       plannedSpecialists: specialistResults.length,
       completedSpecialists: specialistResults.filter(item => item.status === "completed").length,
       invalidSpecialists: specialistResults.filter(item => item.status === "invalid_output").length,
@@ -440,6 +455,6 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
       configuredFallback: FALLBACK_MODEL,
       workersAiQuotaBlocked: Date.now() < workersAiQuotaBlockedUntil
     },
-    reportComplete: writer.provider !== "unavailable" && specialistResults.every(item => item.status === "completed") && reviewer.provider !== "unavailable" && review.complete === true && issues.length === 0 && reportFinishReason !== "length" && !/\b(?:to be continued|continued in next|unfinished section)\b/i.test(finalAnswer) && !finalAnswer.trim().endsWith(":")
+    reportComplete: chief.status === "completed" && writer.provider !== "unavailable" && specialistResults.every(item => item.status === "completed") && reviewer.provider !== "unavailable" && review.complete === true && issues.length === 0 && reportFinishReason !== "length" && !/\b(?:to be continued|continued in next|unfinished section)\b/i.test(finalAnswer) && !finalAnswer.trim().endsWith(":")
   };
 }
