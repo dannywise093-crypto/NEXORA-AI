@@ -340,8 +340,8 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
       env,
       "You are the NEXORA Writer Agent. Produce a complete, well-structured technical report from the five-specialist execution record. Include executive summary, architecture, security, implementation phases, operations/observability, risks, validation plan, and conclusion. Treat only status=completed findings as completed specialist work. Explicitly list unavailable or invalid_output workstreams as gaps; never invent findings to fill them or claim all five completed when any failed quality validation. Distinguish source-supported facts from recommendations. Cite only exact URLs in the source manifest; do not invent citations. If evidence is snippet-only, say so. Finish every section and the report; do not leave a heading unfinished.",
       `Mode: ${mode}\nUser task: ${task}\n\nSource manifest:\n${JSON.stringify(sourceManifest)}\n\nSpecialist execution record and findings:\n${specialistResults.map(item => `## ${item.focus} Specialist [${item.status}; ${item.provider}; ${item.model}; ${item.durationMs ?? 0}ms]\nValidation: ${item.validation || "not_recorded"}\n${item.findings}`).join("\n\n")}\n\nWrite a complete report. Make execution gaps prominent and do not disguise invalid outputs as findings.`,
-      5200,
-      "reasoning"
+      3200,
+      "fast"
     );
   } catch (error) {
     const completed = specialistResults.filter(item => item.status === "completed");
@@ -376,8 +376,8 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
     reviewer = await callModel(
       env,
       "You are the NEXORA Reviewer Agent, available to review outputs from all NEXORA agents. Independently audit the complete execution: review each specialist's findings and status, then audit the Writer's final deliverable for correctness, code quality where applicable, factual contradictions, unsupported claims, security concerns, test coverage, and citation misuse. Return JSON only with keys complete (boolean), issues (array), revision_instructions (string). Do not claim you fetched webpages. Treat the review as a quality gate, not as proof that code was executed.",
-      `User task: ${task}\\n\\nAllowed source manifest:\\n${JSON.stringify(sourceManifest)}\\n\\nSpecialist execution record:\\n${specialistResults.map(item => `## ${item.focus} [${item.status}]\\n${item.findings}`).join("\\n\\n")}\\n\\nDraft report:\\n${writer.answer}\\n\\nReturn a concise audit.`,
-      900,
+      `User task: ${task}\\n\\nAllowed source manifest:\\n${JSON.stringify(sourceManifest)}\\n\\nSpecialist execution record:\\n${specialistResults.map(item => `## ${item.focus} [${item.status}]\\n${cleanText(item.findings, 1200)}`).join("\\n\\n")}\\n\\nDraft report (excerpt):\\n${cleanText(writer.answer, 4200)}\\n\\nReturn exactly one JSON object and no markdown: {"complete":true|false,"issues":["..."],"revision_instructions":"..."}. Keep the review concise.`,
+      650,
       "fast"
     );
     review = parseJsonObject(reviewer.answer);
