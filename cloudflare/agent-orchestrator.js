@@ -1,5 +1,5 @@
 const FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
-const MAX_TASKS = 6;
+const MAX_TASKS = 5;
 const MAX_EVIDENCE_CHARS = 18000;
 const MAX_FINDING_CHARS = 9000;
 
@@ -18,12 +18,11 @@ function parseJsonObject(text) {
 
 function defaultTasks(prompt) {
   return [
-    { id: "architecture", focus: "Platform Architecture", question: "Design the platform architecture, orchestration model, state management, interoperability, and scalability for: " + prompt },
-    { id: "security", focus: "Security Engineering", question: "Assess threat model, identity, permissions, prompt injection, data protection, approvals, and auditability for: " + prompt },
-    { id: "implementation", focus: "Implementation Engineering", question: "Propose an incremental implementation plan, repository changes, Cloudflare services, testing, reliability, and deployment for: " + prompt },
-    { id: "ai_models", focus: "AI Model and Agent Engineering", question: "Evaluate model routing, reasoning quality, tool calling, context management, agent specialization, latency, and inference resilience for: " + prompt },
-    { id: "research_verification", focus: "Research and Evidence Verification", question: "Verify repository and source evidence, distinguish confirmed facts from assumptions, identify unsupported claims, and define evidence-quality controls for: " + prompt },
-    { id: "performance", focus: "Performance and Reliability Engineering", question: "Optimize latency, concurrency, timeouts, retries, cost controls, observability, and graceful degradation for: " + prompt }
+    { id: "coding_architect", focus: "Coding Agent 1 · Software Architecture", question: "Act as the senior coding architect. Design maintainable frontend, backend, API, data, and system architecture; identify modules, interfaces, dependencies, and implementation sequence for: " + prompt },
+    { id: "coding_implementation", focus: "Coding Agent 2 · Full-Stack Implementation", question: "Act as the full-stack implementation engineer. Produce concrete implementation guidance, code-level changes, integration details, and compatibility considerations for: " + prompt },
+    { id: "coding_quality", focus: "Coding Agent 3 · Debugging and Test Engineering", question: "Act as the debugging, code-quality, and test engineer. Find likely defects, security weaknesses, edge cases, performance issues, and define automated tests and acceptance criteria for: " + prompt },
+    { id: "deep_research", focus: "Deep Research Agent", question: "Conduct a deep, evidence-led investigation. Synthesize technical, academic, scientific, and primary-source evidence; separate verified facts from assumptions; identify disagreements and open questions for: " + prompt },
+    { id: "deep_search", focus: "Deep Search Agent", question: "Perform broad, targeted source discovery. Find the most relevant primary sources, documentation, repositories, standards, papers, and current references; assess source quality and provide exact URLs for: " + prompt }
   ];
 }
 
@@ -248,10 +247,10 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
   const verifiedEvidence = formatVerifiedPageEvidence(verifiedPages);
   const combinedEvidencePacket = cleanText([evidencePacket, verifiedEvidence].join("\n\n"), MAX_EVIDENCE_CHARS);
 
-  // Use the deterministic six-workstream plan immediately. A separate
+  // Use the deterministic five-specialist plan immediately. A separate
   // planner inference call added a full model round-trip before any specialist
   // could start and was a major source of end-to-end request timeouts.
-  const planner = { provider: "NEXORA deterministic planner", model: "built-in-six-workstream-plan" };
+  const planner = { provider: "NEXORA deterministic planner", model: "built-in-five-specialist-plan" };
   const plan = defaultTasks(task);
   const specialistResults = await Promise.all(plan.map(async item => {
     const startedAt = Date.now();
@@ -309,7 +308,7 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
   try {
     reviewer = await callModel(
       env,
-      "You are the NEXORA Reviewer Agent. Briefly audit the draft for major factual contradictions, unsupported claims, and citation misuse. Return JSON only with keys complete (boolean), issues (array), revision_instructions (string). Do not claim you fetched webpages.",
+      "You are the NEXORA Reviewer Agent, available to review outputs from all NEXORA agents. Independently audit this final deliverable for correctness, code quality where applicable, factual contradictions, unsupported claims, security concerns, test coverage, and citation misuse. Return JSON only with keys complete (boolean), issues (array), revision_instructions (string). Do not claim you fetched webpages. Treat the review as a quality gate, not as proof that code was executed.",
       `User task: ${task}\\n\\nAllowed source manifest:\\n${JSON.stringify(sourceManifest)}\\n\\nDraft report:\\n${writer.answer}\\n\\nReturn a concise audit.`,
       900,
       "fast"
