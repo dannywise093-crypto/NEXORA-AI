@@ -174,3 +174,45 @@ test("Exhausted Workers AI free allocation is surfaced instead of hidden as a ge
   assert.equal(result.agents.every(agent => /daily free allocation/i.test(agent.findings)), true);
   assert.equal(result.modelStrategy.providerStrategy, "parallel-first-success");
 });
+
+
+test("All eight agent stages execute through NVIDIA with Nemotron thinking disabled", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    calls.push(body);
+    const system = body.messages[0].content;
+    let content;
+    if (system.includes("Reviewer Agent")) {
+      content = JSON.stringify({ complete: true, issues: [], revision_instructions: "" });
+    } else if (system.includes("Writer Agent")) {
+      content = "# Complete technical report\\n\\nExecutive summary, architecture, implementation phases, operations, risks, validation plan, and conclusion are included.";
+    } else if (system.includes("Chief Agent")) {
+      content = "Chief execution strategy: prioritize the task, split architecture, implementation, testing, research and source discovery into independent workstreams, require evidence for factual claims, identify dependencies, and direct the Writer to consolidate results and the Reviewer to audit correctness, security, completeness and citations.";
+    } else {
+      const focus = system.match(/You are the NEXORA (.+?) Specialist\\./)?.[1] || "Specialist";
+      content = `Assessment for ${focus}: the workstream requires a clear architecture, explicit assumptions, evidence checks, and measurable acceptance criteria. The principal risks include integration failures, missing dependencies, weak validation, inconsistent interfaces, and unsupported conclusions. Recommended actions are to document the implementation boundary, prioritize high-impact issues, add automated tests, record expected and actual outcomes, verify security controls, review operational observability, and maintain a rollback procedure. Remaining unknowns must be reported rather than guessed.`;
+    }
+    return new Response(JSON.stringify({
+      model: body.model,
+      choices: [{ message: { role: "assistant", content }, finish_reason: "stop" }]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const result = await runNexoraAgentTeam({
+      prompt: "Build a secure multi-agent research and engineering platform",
+      env: { NVIDIA_API_KEY: "test-nvidia-primary", NVIDIA_API_KEY_2: "test-nvidia-backup" }
+    });
+    assert.equal(result.chief.status, "completed");
+    assert.equal(result.executionSummary.completedSpecialists, 5);
+    assert.equal(result.writer.status, "completed");
+    assert.equal(result.reviewer.status, "completed");
+    assert.equal(result.reportComplete, true);
+    assert.equal(calls.length, 8);
+    assert.equal(calls.every(call => call.chat_template_kwargs?.enable_thinking === false), true);
+    assert.equal(calls.every(call => call.model === "nvidia/nemotron-3.5-lightning-30b-a3b"), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
