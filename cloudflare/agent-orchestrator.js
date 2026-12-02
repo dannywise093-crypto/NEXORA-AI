@@ -392,6 +392,6 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
       totalSpecialistDurationMs: specialistResults.reduce((sum, item) => sum + (item.durationMs || 0), 0)
     },
     modelStrategy: { specialistProfile: "fast", reasoningProfile: "reasoning", configuredFallback: FALLBACK_MODEL },
-    reportComplete: reportFinishReason !== "length" && !/\b(?:to be continued|continued in next|unfinished section)\b/i.test(finalAnswer) && !finalAnswer.trim().endsWith(":")
+    reportComplete: writer.provider !== "unavailable" && reportFinishReason !== "length" && !/\b(?:to be continued|continued in next|unfinished section)\b/i.test(finalAnswer) && !finalAnswer.trim().endsWith(":")
   };
 }
