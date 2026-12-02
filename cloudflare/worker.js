@@ -281,10 +281,15 @@ export default {
       return json({
         service: "ATLAS Cloudflare Workers AI Gateway",
         status: env.AI ? "configured" : "not_configured",
-        provider: env.NVIDIA_API_KEY ? "NVIDIA API Catalog (primary), Cloudflare Workers AI (fallback)" : "Cloudflare Workers AI",
+        provider: env.NVIDIA_API_KEY
+          ? "NVIDIA API Catalog (primary), OpenRouter free-only and Cloudflare Workers AI (fallbacks)"
+          : env.OPENROUTER_API_KEY
+            ? "OpenRouter free-only (primary), Cloudflare Workers AI (fallback)"
+            : "Cloudflare Workers AI",
         nvidiaConfigured: Boolean(env.NVIDIA_API_KEY),
+        openrouterConfigured: Boolean(env.OPENROUTER_API_KEY),
         nvidiaModel: "nvidia/nemotron-3-ultra-550b-a55b",
-        model: env.NVIDIA_API_KEY ? "nvidia/nemotron-3-ultra-550b-a55b" : MODELS[0].id,
+        model: env.NVIDIA_API_KEY ? "nvidia/nemotron-3-ultra-550b-a55b" : env.OPENROUTER_API_KEY ? "openrouter/free" : MODELS[0].id,
         fallbackModels: MODELS.slice(1).map((model) => model.id),
         voiceBackend: env.ATLAS_VOICE_CLONE_URL
           ? (env.ATLAS_VOICE_CLONE_TOKEN ? "reference_clone_configured" : "reference_clone_missing_token")
@@ -303,9 +308,12 @@ export default {
         you: { configured: Boolean(env.YDC_API_KEY), label: "You.com" }
       };
       const deepResearchReady = Boolean(env.NVIDIA_API_KEY || env.NVIDIA_API_KEY_2) && Object.values(searchProviders).every((item) => item.configured);
-      return json({ defaultProvider: env.NVIDIA_API_KEY || env.NVIDIA_API_KEY_2 ? "nvidia" : "atlas", providers: {
-        atlas: { configured: Boolean(env.AI), label: "Cloudflare Workers AI", role: env.NVIDIA_API_KEY || env.NVIDIA_API_KEY_2 ? "fallback" : "primary" },
-        nvidia: { configured: Boolean(env.NVIDIA_API_KEY || env.NVIDIA_API_KEY_2), label: "NVIDIA API Catalog", model: "nvidia/nemotron-3-ultra-550b-a55b", role: env.NVIDIA_API_KEY || env.NVIDIA_API_KEY_2 ? "primary" : "not_configured" },
+      const nvidiaConfigured = Boolean(env.NVIDIA_API_KEY || env.NVIDIA_API_KEY_2);
+      const openrouterConfigured = Boolean(env.OPENROUTER_API_KEY);
+      return json({ defaultProvider: nvidiaConfigured ? "nvidia" : openrouterConfigured ? "openrouter" : "atlas", providers: {
+        atlas: { configured: Boolean(env.AI), label: "Cloudflare Workers AI", role: nvidiaConfigured || openrouterConfigured ? "fallback" : "primary" },
+        nvidia: { configured: nvidiaConfigured, label: "NVIDIA API Catalog", model: "nvidia/nemotron-3-ultra-550b-a55b", role: nvidiaConfigured ? "primary" : "not_configured" },
+        openrouter: { configured: openrouterConfigured, label: "OpenRouter Free Models Router", model: "openrouter/free", role: openrouterConfigured ? (nvidiaConfigured ? "fallback" : "primary") : "not_configured", freeOnly: true },
         ...searchProviders,
         deep_research: { configured: deepResearchReady, label: "NVIDIA Deep Researcher", role: "research_mode" }
       }, skills: getSkillCatalogStats() });
