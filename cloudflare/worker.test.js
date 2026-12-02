@@ -55,7 +55,8 @@ test("health and provider discovery preserve NVIDIA as primary when configured",
   const env = { ...envWith(async () => ({})), NVIDIA_API_KEY: "test-only-nvidia-key" };
   const health = await worker.fetch(request("/api/health"), env);
   const healthBody = await health.json();
-  assert.equal(healthBody.provider, "NVIDIA API Catalog (primary), Cloudflare Workers AI (fallback)");
+  assert.equal(healthBody.provider, "NVIDIA API Catalog (primary), OpenRouter free-only and Cloudflare Workers AI (fallbacks)");
+  assert.equal(healthBody.openrouterConfigured, false);
   assert.equal(healthBody.model, "nvidia/nemotron-3-ultra-550b-a55b");
 
   const providers = await worker.fetch(request("/api/providers"), env);
@@ -63,6 +64,23 @@ test("health and provider discovery preserve NVIDIA as primary when configured",
   assert.equal(providerBody.defaultProvider, "nvidia");
   assert.equal(providerBody.providers.nvidia.configured, true);
   assert.equal(providerBody.providers.atlas.role, "fallback");
+});
+
+test("provider discovery exposes OpenRouter as an optional free-only inference fallback", async () => {
+  const env = { ...envWith(async () => ({})), OPENROUTER_API_KEY: "test-only-openrouter-key" };
+  const health = await worker.fetch(request("/api/health"), env);
+  const healthBody = await health.json();
+  assert.equal(healthBody.openrouterConfigured, true);
+  assert.equal(healthBody.model, "openrouter/free");
+
+  const providers = await worker.fetch(request("/api/providers"), env);
+  const body = await providers.json();
+  assert.equal(body.defaultProvider, "openrouter");
+  assert.equal(body.providers.openrouter.configured, true);
+  assert.equal(body.providers.openrouter.model, "openrouter/free");
+  assert.equal(body.providers.openrouter.freeOnly, true);
+  assert.equal(body.providers.openrouter.role, "primary");
+  assert.equal(body.providers.atlas.role, "fallback");
 });
 
 test("chat uses the primary model and enables capacity-aware rejection", async () => {
