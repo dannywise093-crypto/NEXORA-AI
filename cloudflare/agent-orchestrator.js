@@ -308,8 +308,8 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
   try {
     reviewer = await callModel(
       env,
-      "You are the NEXORA Reviewer Agent, available to review outputs from all NEXORA agents. Independently audit this final deliverable for correctness, code quality where applicable, factual contradictions, unsupported claims, security concerns, test coverage, and citation misuse. Return JSON only with keys complete (boolean), issues (array), revision_instructions (string). Do not claim you fetched webpages. Treat the review as a quality gate, not as proof that code was executed.",
-      `User task: ${task}\\n\\nAllowed source manifest:\\n${JSON.stringify(sourceManifest)}\\n\\nDraft report:\\n${writer.answer}\\n\\nReturn a concise audit.`,
+      "You are the NEXORA Reviewer Agent, available to review outputs from all NEXORA agents. Independently audit the complete execution: review each specialist's findings and status, then audit the Writer's final deliverable for correctness, code quality where applicable, factual contradictions, unsupported claims, security concerns, test coverage, and citation misuse. Return JSON only with keys complete (boolean), issues (array), revision_instructions (string). Do not claim you fetched webpages. Treat the review as a quality gate, not as proof that code was executed.",
+      `User task: ${task}\\n\\nAllowed source manifest:\\n${JSON.stringify(sourceManifest)}\\n\\nSpecialist execution record:\\n${specialistResults.map(item => `## ${item.focus} [${item.status}]\\n${item.findings}`).join("\\n\\n")}\\n\\nDraft report:\\n${writer.answer}\\n\\nReturn a concise audit.`,
       900,
       "fast"
     );
