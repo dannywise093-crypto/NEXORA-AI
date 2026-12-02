@@ -575,11 +575,14 @@ export default {
         return json({
           answer: normalizeAnswerText(teamResult.answer),
           provider: teamResult.provider,
-          model: "nexora-multi-agent",
+          model: teamResult.model || "not reported",
+          orchestrationModel: "nexora-multi-agent",
           agentMode: true,
           orchestration: teamResult.orchestration,
+          planner: teamResult.planner,
           plan: teamResult.plan,
           agents: teamResult.agents,
+          writer: teamResult.writer,
           reviewer: teamResult.reviewer,
           executionSummary: teamResult.executionSummary,
           sourceAudit: teamResult.sourceAudit,
@@ -588,7 +591,7 @@ export default {
           progress: [
             { id: "planner", label: "Chief Agent · planning", status: "completed" },
             ...teamResult.agents.map(agent => ({ id: agent.id, label: agent.focus + " Agent", status: agent.status })),
-            { id: "writer", label: "Writer Agent · report synthesis", status: "completed" },
+            { id: "writer", label: "Writer Agent · report synthesis", status: teamResult.writer?.status || "unknown" },
             { id: "reviewer", label: "Reviewer Agent · quality audit", status: teamResult.reviewer.status }
           ],
           fallbackUsed: teamResult.provider !== "NVIDIA API Catalog",
