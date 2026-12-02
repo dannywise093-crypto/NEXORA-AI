@@ -451,7 +451,7 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
       specialistProfile: "fast",
       writerProfile: "fast",
       reviewerProfile: "fast",
-      providerStrategy: "parallel-first-success",
+      providerStrategy: "sequential-model-and-key-failover",
       configuredFallback: FALLBACK_MODEL,
       workersAiQuotaBlocked: Date.now() < workersAiQuotaBlockedUntil
     },
