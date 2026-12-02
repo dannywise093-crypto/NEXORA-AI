@@ -59,6 +59,21 @@ function validateSpecialistFinding(answer, task, priorFindings = []) {
   return { valid: true, reason: "validated" };
 }
 
+function validateChiefStrategy(answer) {
+  const text = cleanText(answer, 6000);
+  const words = text.split(/\s+/).filter(Boolean);
+  const strategicSignals = [
+    /priorit|sequence|first|next|phase/i.test(text),
+    /specialist|workstream|agent|delegate/i.test(text),
+    /evidence|source|assumption|verify/i.test(text),
+    /writer|reviewer|audit|quality/i.test(text)
+  ].filter(Boolean).length;
+  return {
+    valid: words.length >= 30 && strategicSignals >= 3,
+    reason: words.length < 30 ? "insufficient_detail" : strategicSignals < 3 ? "missing_supervisory_strategy" : "validated"
+  };
+}
+
 function elapsedSince(startedAt) {
   return Math.max(0, Date.now() - startedAt);
 }
@@ -334,7 +349,7 @@ export async function runNexoraAgentTeam({ prompt, evidence = "", sources = [], 
     400,
     "fast"
   ).then(result => {
-    const validation = validateSpecialistFinding(result.answer, task);
+    const validation = validateChiefStrategy(result.answer);
     return {
       status: validation.valid ? "completed" : "invalid_output",
       provider: result.provider, model: result.model,
