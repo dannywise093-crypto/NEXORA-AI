@@ -21,14 +21,7 @@ function mockEnvironment({ reviewComplete = true } = {}) {
           const prompt = input.messages.at(-1).content;
           calls.push({ system, prompt });
           if (system.includes("Chief Agent")) {
-            return { response: JSON.stringify({ tasks: [
-              { id: "architecture", focus: "Platform Architecture", question: "Design the architecture" },
-              { id: "security", focus: "Security Engineering", question: "Review security" },
-              { id: "implementation", focus: "Implementation Engineering", question: "Plan implementation" },
-              { id: "ai_models", focus: "AI Model and Agent Engineering", question: "Review model routing" },
-              { id: "research_verification", focus: "Research and Evidence Verification", question: "Verify evidence" },
-              { id: "performance", focus: "Performance and Reliability Engineering", question: "Review performance" }
-            ] }) };
+            return { response: "Chief execution strategy: prioritize the task, split architecture, implementation, testing, research and source discovery into independent workstreams, require evidence for factual claims, identify dependencies, and direct the Writer to consolidate results and the Reviewer to audit correctness, security, completeness and citations." };
           }
           if (system.includes("Reviewer Agent")) {
             return { response: JSON.stringify({ complete: reviewComplete, issues: reviewComplete ? [] : ["Add an explicit rollback plan."], revision_instructions: "Add rollback guidance." }) };
