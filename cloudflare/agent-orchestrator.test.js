@@ -154,3 +154,23 @@ test("Source page fetch rejects non-HTTPS and does not follow redirects", async 
   assert.equal(result.sourceVerification.verified, 0);
   assert.equal(result.sourceAudit.pageContentsFetched, false);
 });
+
+test("Exhausted Workers AI free allocation is surfaced instead of hidden as a generic timeout", async () => {
+  const result = await runNexoraAgentTeam({
+    prompt: "Verify provider failure reporting",
+    env: {
+      AI: {
+        async run() {
+          throw new Error("AiError: you have used up your daily free allocation of 10,000 neurons (4006)");
+        }
+      }
+    }
+  });
+  assert.equal(result.executionSummary.completedSpecialists, 0);
+  assert.equal(result.executionSummary.unavailableSpecialists, 5);
+  assert.equal(result.writer.status, "unavailable");
+  assert.equal(result.reviewer.status, "unavailable");
+  assert.equal(result.reportComplete, false);
+  assert.equal(result.agents.every(agent => /daily free allocation/i.test(agent.findings)), true);
+  assert.equal(result.modelStrategy.providerStrategy, "parallel-first-success");
+});
