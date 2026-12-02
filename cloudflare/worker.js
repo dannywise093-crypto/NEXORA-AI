@@ -333,7 +333,7 @@ export default {
         const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
           headers: { Authorization: "Bearer " + env.OPENROUTER_API_KEY, "Content-Type": "application/json", Accept: "application/json", "X-Title": "NEXORA AI provider health check" },
-          body: JSON.stringify({ model: "openrouter/free", messages: [{ role: "user", content: "Reply with the single word OK." }], max_tokens: 8, temperature: 0, stream: false }),
+          body: JSON.stringify({ model: "openrouter/free", messages: [{ role: "user", content: "Reply with the single word OK." }], max_tokens: 64, temperature: 0.1, stream: false }),
           signal: AbortSignal.timeout(12_000)
         });
         const data = await response.json().catch(() => ({}));
@@ -342,8 +342,20 @@ export default {
           configured: true, httpStatus: response.status, latencyMs: Date.now() - startedAt,
           detail: cleanText(data?.error?.message || data?.message || "OpenRouter request failed.", 180)
         }, 502);
-        const answer = data?.choices?.[0]?.message?.content;
-        if (typeof answer !== "string" || !answer.trim()) return json({ status: "invalid_response", configured: true, httpStatus: response.status, latencyMs: Date.now() - startedAt }, 502);
+        const choice = data?.choices?.[0];
+        const rawContent = choice?.message?.content;
+        const answer = typeof rawContent === "string"
+          ? rawContent
+          : Array.isArray(rawContent)
+            ? rawContent.map(part => typeof part === "string" ? part : typeof part?.text === "string" ? part.text : "").join("")
+            : "";
+        if (!answer.trim()) return json({
+          status: "invalid_response", configured: true, httpStatus: response.status,
+          model: cleanText(data?.model || "", 120),
+          finishReason: cleanText(choice?.finish_reason || "", 40),
+          messageFields: Object.keys(choice?.message || {}).slice(0, 12),
+          latencyMs: Date.now() - startedAt
+        }, 502);
         return json({ status: "ok", configured: true, provider: "OpenRouter Free Models Router", model: data?.model || "openrouter/free", latencyMs: Date.now() - startedAt });
       } catch (error) {
         const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";
