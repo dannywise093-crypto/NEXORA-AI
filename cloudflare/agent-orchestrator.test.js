@@ -185,7 +185,15 @@ test("All eight agent stages execute through NVIDIA with Nemotron thinking disab
       content = "Chief execution strategy: prioritize the task, split architecture, implementation, testing, research and source discovery into independent workstreams, require evidence for factual claims, identify dependencies, and direct the Writer to consolidate results and the Reviewer to audit correctness, security, completeness and citations.";
     } else {
       const focus = system.match(/You are the NEXORA (.+?) Specialist\\./)?.[1] || "Specialist";
-      content = `Assessment for ${focus}: the workstream requires a clear architecture, explicit assumptions, evidence checks, and measurable acceptance criteria. The principal risks include integration failures, missing dependencies, weak validation, inconsistent interfaces, and unsupported conclusions. Recommended actions are to document the implementation boundary, prioritize high-impact issues, add automated tests, record expected and actual outcomes, verify security controls, review operational observability, and maintain a rollback procedure. Remaining unknowns must be reported rather than guessed.`;
+      const distinctWork = {
+        "Coding Agent 1 · Software Architecture": "Define bounded contexts, service contracts, dependency direction, data ownership, and versioned API boundaries. Map deployment topology, failure isolation, and migration sequencing.",
+        "Coding Agent 2 · Full-Stack Implementation": "Specify React components, server handlers, request validation, persistence operations, typed interfaces, and end-to-end integration steps. Identify exact modules and implementation order.",
+        "Coding Agent 3 · Debugging and Test Engineering": "Build unit, integration, concurrency, timeout, retry, and regression coverage. Track reproducible failures, race conditions, resource cleanup, and measurable acceptance thresholds.",
+        "Deep Research Agent": "Separate primary-source evidence from secondary commentary, record publication dates, reconcile conflicting findings, and mark unsupported claims. Maintain provenance and confidence for each conclusion.",
+        "Deep Search Agent": "Design query expansion, source discovery, deduplication, ranking, retrieval coverage, and freshness checks. Measure precision, recall, and source diversity across search providers."
+      };
+      const specialistDetail = distinctWork[focus] || `Apply the ${focus} workstream's domain-specific methods, evidence standards, risks, and validation criteria.`;
+      content = `Assessment for ${focus}: ${specialistDetail} The principal risks include integration failures, missing dependencies, weak validation, inconsistent interfaces, and unsupported conclusions. Recommended actions are to document the implementation boundary, prioritize high-impact issues, add automated tests, record expected and actual outcomes, verify security controls, review operational observability, and maintain a rollback procedure. Remaining unknowns must be reported rather than guessed.`;
     }
     return new Response(JSON.stringify({
       model: body.model,
