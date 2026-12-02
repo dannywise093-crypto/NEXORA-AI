@@ -43,8 +43,9 @@ test("health endpoint advertises the primary and backup models", async () => {
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.status, "configured");
-  assert.equal(body.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+  assert.equal(body.model, "@cf/meta/llama-3.1-8b-instruct-fast");
   assert.deepEqual(body.fallbackModels, [
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "@cf/google/gemma-4-26b-a4b-it",
     "@cf/zai-org/glm-4.7-flash",
   ]);
@@ -74,7 +75,7 @@ test("chat uses the primary model and enables capacity-aware rejection", async (
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.answer, "ATLAS test response");
-  assert.equal(body.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+  assert.equal(body.model, "@cf/meta/llama-3.1-8b-instruct-fast");
   assert.equal(body.fallbackUsed, false);
   assert.equal(body.skills.skillCount, 468);
   assert.equal(body.skills.maxSkillsPerRequest, 4);
@@ -196,18 +197,18 @@ test("chat falls back when the primary model is unavailable", async () => {
   const attempts = [];
   const env = envWith(async (model) => {
     attempts.push(model);
-    if (model === "@cf/meta/llama-3.3-70b-instruct-fp8-fast") throw new Error("3042 Model unavailable");
+    if (model === "@cf/meta/llama-3.1-8b-instruct-fast") throw new Error("3042 Model unavailable");
     return { choices: [{ message: { content: "Backup model response" } }] };
   });
   const response = await worker.fetch(request("/api/chat", { method: "POST", body: validBody }), env);
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.answer, "Backup model response");
-  assert.equal(body.model, "@cf/google/gemma-4-26b-a4b-it");
+  assert.equal(body.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   assert.equal(body.fallbackUsed, true);
   assert.deepEqual(attempts, [
+    "@cf/meta/llama-3.1-8b-instruct-fast",
     "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    "@cf/google/gemma-4-26b-a4b-it",
   ]);
 });
 
@@ -221,9 +222,10 @@ test("chat tries the final backup and returns a retryable error only if every mo
   const body = await response.json();
   assert.equal(response.status, 503);
   assert.equal(body.retryable, true);
-  assert.equal(attempts.length, 3);
-  assert.equal(attempts[2], "@cf/zai-org/glm-4.7-flash");
+  assert.equal(attempts.length, 4);
+  assert.equal(attempts[3], "@cf/zai-org/glm-4.7-flash");
   assert.deepEqual(body.diagnostics.map((item) => item.status), [
+    "inference_error",
     "inference_error",
     "inference_error",
     "inference_error",
@@ -283,7 +285,7 @@ test("chat falls back instead of returning a truncated model response", async ()
   const attempts = [];
   const env = envWith(async (model) => {
     attempts.push(model);
-    if (model === "@cf/meta/llama-3.3-70b-instruct-fp8-fast") {
+    if (model === "@cf/meta/llama-3.1-8b-instruct-fast") {
       return { choices: [{ message: { content: "partial code" }, finish_reason: "length" }] };
     }
     return { choices: [{ message: { content: "Complete backup answer" }, finish_reason: "stop" }] };
@@ -292,7 +294,7 @@ test("chat falls back instead of returning a truncated model response", async ()
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.answer, "Complete backup answer");
-  assert.equal(body.model, "@cf/google/gemma-4-26b-a4b-it");
+  assert.equal(body.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
   assert.equal(body.fallbackUsed, true);
   assert.equal(attempts.length, 2);
 });
