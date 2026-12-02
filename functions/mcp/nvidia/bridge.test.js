@@ -42,7 +42,7 @@ test("NVIDIA MCP bridge exposes the research tools through MCP", async () => {
     "poll_query",
     "get_final_report"
   ]);
-  assert.match(payload.result.tools.find(tool => tool.name === "submit_query").description, /200 NEXORA specialist subagents/);
+  assert.match(payload.result.tools.find(tool => tool.name === "submit_query").description, /registered NEXORA specialist subagents/);
 });
 
 test("NVIDIA MCP bridge maps a real backend submission to an MCP tool result", async () => {
