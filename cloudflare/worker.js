@@ -682,13 +682,18 @@ export default {
             model: "nvidia/nemotron-3-ultra-550b-a55b",
             messages: [{ role: "system", content: systemPrompt }, ...modelMessages],
             temperature: isCopilot ? 0.2 : 0.4,
-            max_tokens: isCopilot ? 6000 : (researchMode ? 6000 : 4096),
+            max_tokens: isCopilot ? 12000 : (researchMode ? 6000 : 4096),
             stream: false
           }),
           signal: AbortSignal.timeout(15_000)
         });
         const result = await upstream.json().catch(() => ({}));
         if (upstream.ok) {
+          if (isCopilot && isTruncated(result)) {
+            failures.push({ provider: keyIndex === 0 ? "nvidia" : "nvidia_backup", status: "truncated", durationMs: Date.now() - startedAt });
+            console.warn("NEXORA Copilot NVIDIA response reached its output limit", keyIndex === 0 ? "primary" : "backup");
+            continue;
+          }
           const answer = extractAnswer(result);
           if (answer) {
             return json({ answer: normalizeAnswerText(answer), provider: "NVIDIA API Catalog", model: "nvidia/nemotron-3-ultra-550b-a55b", nvidiaKeySlot: keyIndex === 0 ? "primary" : "backup", fallbackUsed: false, research: isCopilot ? copilotResearch : research, skills: { selected: routedSkills.skills.map(({ id, name }) => ({ id, name })), specialists: routedSkills.specialists, ...skillInventory } });
@@ -721,25 +726,30 @@ export default {
             model: "openrouter/free",
             messages: [{ role: "system", content: systemPrompt }, ...modelMessages],
             temperature: isCopilot ? 0.2 : 0.4,
-            max_tokens: isCopilot ? 6000 : (researchMode ? 6000 : 4096),
+            max_tokens: isCopilot ? 12000 : (researchMode ? 6000 : 4096),
             stream: false
           }),
           signal: AbortSignal.timeout(12_000)
         });
         const result = await upstream.json().catch(() => ({}));
         if (upstream.ok) {
-          const answer = extractAnswer(result);
-          if (answer) {
-            return json({
-              answer: normalizeAnswerText(answer),
-              provider: "OpenRouter Free Models Router",
+          if (isCopilot && isTruncated(result)) {
+            failures.push({ provider: "openrouter", status: "truncated", durationMs: Date.now() - startedAt });
+            console.warn("NEXORA Copilot OpenRouter response reached its output limit");
+          } else {
+            const answer = extractAnswer(result);
+            if (answer) {
+              return json({
+                answer: normalizeAnswerText(answer),
+                provider: "OpenRouter Free Models Router",
               model: result.model || "openrouter/free",
               fallbackUsed: true,
               research: isCopilot ? copilotResearch : research,
-              skills: { selected: routedSkills.skills.map(({ id, name }) => ({ id, name })), specialists: routedSkills.specialists, ...skillInventory },
-            });
+                skills: { selected: routedSkills.skills.map(({ id, name }) => ({ id, name })), specialists: routedSkills.specialists, ...skillInventory },
+              });
+            }
+            failures.push({ provider: "openrouter", status: "empty_response", durationMs: Date.now() - startedAt });
           }
-          failures.push({ provider: "openrouter", status: "empty_response", durationMs: Date.now() - startedAt });
         } else {
           failures.push({ provider: "openrouter", status: "upstream_error", httpStatus: upstream.status, durationMs: Date.now() - startedAt });
           console.warn("NEXORA OpenRouter inference failed", upstream.status);
