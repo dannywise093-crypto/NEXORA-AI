@@ -1,3 +1,4 @@
+import { resolveNexoraModelProfile, isSelfHostedOnly } from "./nexora-model-registry.js";
 const FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 let workersAiQuotaBlockedUntil = 0;
 
@@ -116,8 +117,56 @@ async function withNvidiaRequestSlot(work) {
   }
 }
 
-export async function callNexoraModel(env, system, prompt, maxTokens = 900, profile = "fast") {
+export async function callNexoraModel(env, system, prompt, maxTokens = 900, profile = "fast", tier = "free") {
   const messages = [{ role: "system", content: system }, { role: "user", content: prompt }];
+  const attempts = [];
+  const modelProfile = resolveNexoraModelProfile(env, tier);
+  const selfHostedOnly = isSelfHostedOnly(env);
+  const baseUrl = String(env.NEXORA_MODEL_BASE_URL || "").trim().replace(/\/$/, "");
+
+  if (baseUrl) {
+    try {
+      const endpoint = new URL(baseUrl);
+      if (endpoint.protocol !== "https:" && endpoint.hostname !== "localhost" && endpoint.hostname !== "127.0.0.1") {
+        throw new Error("NEXORA model endpoint must use HTTPS.");
+      }
+      const headers = { "Content-Type": "application/json", Accept: "application/json" };
+      if (env.NEXORA_MODEL_RUNTIME_TOKEN) headers.Authorization = `Bearer ${env.NEXORA_MODEL_RUNTIME_TOKEN}`;
+      const response = await fetch(`${baseUrl}/v1/chat/completions`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model: modelProfile.model,
+          messages,
+          max_tokens: maxTokens,
+          temperature: 0.2,
+          stream: false
+        }),
+        signal: AbortSignal.timeout(profile === "fast" ? 20_000 : 45_000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(`NEXORA self-hosted runtime returned HTTP ${response.status}.`);
+      const answer = cleanText(data?.choices?.[0]?.message?.content, 16000);
+      if (!answer) throw new Error("NEXORA self-hosted runtime returned an empty response.");
+      return {
+        answer,
+        provider: "NEXORA Self-Hosted Runtime",
+        model: data?.model || modelProfile.model,
+        tier: modelProfile.id,
+        finishReason: data?.choices?.[0]?.finish_reason || "unknown"
+      };
+    } catch (error) {
+      const reason = cleanText(error?.message || error, 200);
+      if (selfHostedOnly) throw new Error(`NEXORA self-hosted inference failed: ${reason}`);
+      attempts.push(`NEXORA self-hosted runtime: ${reason}`);
+    }
+  } else if (selfHostedOnly) {
+    throw new Error("NEXORA_SELF_HOSTED_ONLY is enabled but NEXORA_MODEL_BASE_URL is not configured.");
+  }
+
+  if (selfHostedOnly) {
+    throw new Error("NEXORA self-hosted inference is required; external provider fallback is disabled.");
+  }
   const configuredKeys = [...new Set([env.NVIDIA_API_KEY, env.NVIDIA_API_KEY_2].filter(Boolean))];
   if (!configuredKeys.length && !env.OPENROUTER_API_KEY && !env.AI?.run) {
     throw new Error("No inference provider is configured. Configure NVIDIA_API_KEY or the Cloudflare AI binding.");
