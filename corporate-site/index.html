@@ -1,114 +1,75 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#070b14">
-  <meta name="description" content="NEXORA TECHNOLOGIES builds intelligent software, AI research experiences and engineering technology for what comes next.">
-  <title>NEXORA TECHNOLOGIES — Building Intelligence. Engineering Tomorrow.</title>
-  <style>
-    :root{color-scheme:dark;--bg:#070b14;--panel:#0d1422;--panel2:#101b2d;--line:rgba(158,190,232,.15);--text:#edf4ff;--muted:#9aabc3;--blue:#58a6ff;--cyan:#63e2f2;--max:1160px}
-    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:radial-gradient(ellipse at 80% 0%,rgba(31,105,190,.18),transparent 38%),radial-gradient(ellipse at 0% 35%,rgba(25,75,145,.12),transparent 32%),var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}button,input,textarea{font:inherit}.wrap{width:min(var(--max),calc(100% - 44px));margin:auto}.topbar{position:sticky;top:0;z-index:20;background:rgba(7,11,20,.82);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}.nav{height:78px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.12em;font-size:14px}.mark{width:36px;height:36px;border:1px solid rgba(99,226,242,.65);border-radius:11px;display:grid;place-items:center;color:var(--cyan);font-size:18px;background:linear-gradient(145deg,rgba(88,166,255,.2),rgba(99,226,242,.04));box-shadow:0 0 28px rgba(88,166,255,.12)}.brand small{display:block;color:#7f93b1;font-size:9px;letter-spacing:.23em;font-weight:600;margin-top:-3px}.links{display:flex;gap:25px;align-items:center;color:#b7c5d9;font-size:13px}.links a:hover{color:var(--cyan)}.nav-cta,.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 18px;border-radius:9px;border:1px solid rgba(99,226,242,.45);background:linear-gradient(110deg,rgba(55,132,230,.22),rgba(47,196,217,.12));color:#eafaff;font-size:13px;font-weight:700;transition:.25s}.nav-cta:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 10px 35px rgba(49,148,231,.2);border-color:var(--cyan)}.menu{display:none;background:none;border:1px solid var(--line);color:white;border-radius:8px;padding:8px 11px}.hero{padding:112px 0 105px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:540px;height:540px;right:-170px;top:-60px;border:1px solid rgba(99,226,242,.12);border-radius:50%;box-shadow:0 0 0 55px rgba(99,226,242,.025),0 0 0 110px rgba(99,226,242,.018);pointer-events:none}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.25em;text-transform:uppercase;font-weight:800;display:flex;align-items:center;gap:10px}.eyebrow:before{content:"";width:28px;height:1px;background:var(--cyan)}h1{font-size:clamp(43px,7vw,82px);line-height:1.04;letter-spacing:-.055em;max-width:850px;margin:22px 0}.gradient{background:linear-gradient(100deg,#f3f8ff 10%,#80baff 54%,#68e7ef);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:18px;max-width:650px;margin:0 0 32px}.actions{display:flex;gap:13px;flex-wrap:wrap}.btn.secondary{background:rgba(255,255,255,.025);border-color:var(--line);color:#c8d6e9}.hero-meta{display:flex;gap:35px;flex-wrap:wrap;margin-top:70px;padding-top:24px;border-top:1px solid var(--line);max-width:760px}.hero-meta strong{display:block;font-size:12px;letter-spacing:.12em}.hero-meta span{font-size:11px;color:#8498b4}.section{padding:92px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:34px}.section-head h2{font-size:clamp(30px,4vw,48px);line-height:1.12;letter-spacing:-.04em;margin:12px 0 0}.section-head p{max-width:430px;color:var(--muted);margin:0}.grid{display:grid;gap:16px}.grid.three{grid-template-columns:repeat(3,1fr)}.grid.two{grid-template-columns:repeat(2,1fr)}.card{padding:27px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,rgba(17,29,48,.88),rgba(9,15,26,.86));min-height:205px;transition:.25s}.card:hover{transform:translateY(-4px);border-color:rgba(99,226,242,.42);box-shadow:0 18px 55px rgba(0,0,0,.18)}.icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--cyan);background:rgba(88,166,255,.12);border:1px solid rgba(88,166,255,.2);font-size:19px}.card h3{margin:20px 0 8px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:14px}.text-link{display:inline-flex;margin-top:18px;color:#8cc7ff;font-size:12px;font-weight:700;letter-spacing:.04em}.feature{border:1px solid var(--line);border-radius:20px;padding:clamp(28px,5vw,56px);background:radial-gradient(ellipse at 90% 20%,rgba(49,139,224,.19),transparent 40%),linear-gradient(130deg,#101c30,#0a111e)}.feature h2{font-size:clamp(30px,4.5vw,52px);line-height:1.12;letter-spacing:-.04em;max-width:650px;margin:15px 0}.feature p{max-width:650px;color:var(--muted)}.pill-row{display:flex;flex-wrap:wrap;gap:9px;margin:24px 0}.pill{font-size:11px;color:#b9cbe2;border:1px solid var(--line);padding:7px 11px;border-radius:99px;background:rgba(255,255,255,.025)}.about-band{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.about-band p{color:var(--muted)}.quote-card{padding:26px;border-left:2px solid var(--cyan);background:rgba(255,255,255,.025);border-radius:0 12px 12px 0;color:#c4d3e8}.quote-card strong{display:block;color:var(--text);margin-top:13px;font-size:12px}.contact{display:grid;grid-template-columns:1fr 1fr;gap:38px;padding:clamp(28px,5vw,52px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(130deg,rgba(17,31,51,.95),rgba(9,15,26,.95))}.contact p{color:var(--muted)}.contact-box{border:1px dashed rgba(99,226,242,.28);border-radius:12px;padding:22px;color:#9db0c9;font-size:13px}.footer{border-top:1px solid var(--line);padding:30px 0 40px;color:#8193ad;font-size:12px}.footer-inner{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.reveal{opacity:0;transform:translateY(18px);transition:opacity .65s ease,transform .65s ease}.reveal.visible{opacity:1;transform:none}
-    @media(max-width:850px){.links{display:none;position:absolute;top:78px;left:0;right:0;padding:18px 22px 24px;background:#080e19;border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start}.links.open{display:flex}.menu{display:block}.nav-cta{display:none}.grid.three{grid-template-columns:repeat(2,1fr)}.about-band,.contact{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:15px}}
-    @media(max-width:560px){.wrap{width:min(var(--max),calc(100% - 32px))}.nav{height:68px}.links{top:68px}.hero{padding:82px 0 70px}.hero p{font-size:16px}.hero-meta{gap:20px;margin-top:48px}.section{padding:68px 0}.grid.three,.grid.two{grid-template-columns:1fr}.card{min-height:unset}.hero:after{right:-340px}.brand{font-size:12px}}
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}.reveal{opacity:1;transform:none}}
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070b14">
+<meta name="description" content="NEXORA TECHNOLOGIES is an advanced technology and engineering company exploring AI, advanced computing, software, robotics, automation, research and emerging technologies.">
+<title>NEXORA TECHNOLOGIES — Advanced Technologies. Intelligent Engineering.</title>
+<style>
+:root{color-scheme:dark;--bg:#070b14;--panel:#0d1422;--line:rgba(158,190,232,.15);--text:#edf4ff;--muted:#9aabc3;--blue:#58a6ff;--cyan:#63e2f2;--max:1160px}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:radial-gradient(ellipse at 80% 0%,rgba(31,105,190,.18),transparent 38%),radial-gradient(ellipse at 0% 35%,rgba(25,75,145,.12),transparent 32%),var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(var(--max),calc(100% - 44px));margin:auto}.topbar{position:sticky;top:0;z-index:20;background:rgba(7,11,20,.86);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}.nav{height:78px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.12em;font-size:14px}.mark{width:36px;height:36px;border:1px solid rgba(99,226,242,.65);border-radius:11px;display:grid;place-items:center;color:var(--cyan);font-size:18px;background:linear-gradient(145deg,rgba(88,166,255,.2),rgba(99,226,242,.04))}.brand small{display:block;color:#7f93b1;font-size:9px;letter-spacing:.23em;font-weight:600;margin-top:-3px}.links{display:flex;gap:22px;align-items:center;color:#b7c5d9;font-size:13px}.links a:hover{color:var(--cyan)}.nav-cta,.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 18px;border-radius:9px;border:1px solid rgba(99,226,242,.45);background:linear-gradient(110deg,rgba(55,132,230,.22),rgba(47,196,217,.12));color:#eafaff;font-size:13px;font-weight:700;transition:.25s}.nav-cta:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 10px 35px rgba(49,148,231,.2);border-color:var(--cyan)}.menu{display:none;background:none;border:1px solid var(--line);color:white;border-radius:8px;padding:8px 11px}.hero{padding:112px 0 105px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:540px;height:540px;right:-170px;top:-60px;border:1px solid rgba(99,226,242,.12);border-radius:50%;box-shadow:0 0 0 55px rgba(99,226,242,.025),0 0 0 110px rgba(99,226,242,.018);pointer-events:none}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.25em;text-transform:uppercase;font-weight:800;display:flex;align-items:center;gap:10px}.eyebrow:before{content:"";width:28px;height:1px;background:var(--cyan)}h1{font-size:clamp(43px,7vw,82px);line-height:1.04;letter-spacing:-.055em;max-width:900px;margin:22px 0}.gradient{background:linear-gradient(100deg,#f3f8ff 10%,#80baff 54%,#68e7ef);-webkit-background-clip:text;background-clip:text;color:transparent}.hero p{color:var(--muted);font-size:18px;max-width:690px;margin:0 0 32px}.actions{display:flex;gap:13px;flex-wrap:wrap}.btn.secondary{background:rgba(255,255,255,.025);border-color:var(--line);color:#c8d6e9}.hero-meta{display:flex;gap:35px;flex-wrap:wrap;margin-top:70px;padding-top:24px;border-top:1px solid var(--line);max-width:820px}.hero-meta strong{display:block;font-size:12px;letter-spacing:.12em}.hero-meta span{font-size:11px;color:#8498b4}.section{padding:92px 0}.section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:34px}.section-head h2{font-size:clamp(30px,4vw,48px);line-height:1.12;letter-spacing:-.04em;margin:12px 0 0}.section-head p{max-width:450px;color:var(--muted);margin:0}.grid{display:grid;gap:16px}.grid.three{grid-template-columns:repeat(3,1fr)}.grid.two{grid-template-columns:repeat(2,1fr)}.card{padding:27px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,rgba(17,29,48,.88),rgba(9,15,26,.86));min-height:205px;transition:.25s}.card:hover{transform:translateY(-4px);border-color:rgba(99,226,242,.42);box-shadow:0 18px 55px rgba(0,0,0,.18)}.icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--cyan);background:rgba(88,166,255,.12);border:1px solid rgba(88,166,255,.2);font-size:19px}.card h3{margin:20px 0 8px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:14px}.text-link{display:inline-flex;margin-top:18px;color:#8cc7ff;font-size:12px;font-weight:700;letter-spacing:.04em}.feature{border:1px solid var(--line);border-radius:20px;padding:clamp(28px,5vw,56px);background:radial-gradient(ellipse at 90% 20%,rgba(49,139,224,.19),transparent 40%),linear-gradient(130deg,#101c30,#0a111e)}.feature h2{font-size:clamp(30px,4.5vw,52px);line-height:1.12;letter-spacing:-.04em;max-width:650px;margin:15px 0}.feature p{max-width:700px;color:var(--muted)}.pill-row{display:flex;flex-wrap:wrap;gap:9px;margin:24px 0}.pill{font-size:11px;color:#b9cbe2;border:1px solid var(--line);padding:7px 11px;border-radius:99px;background:rgba(255,255,255,.025)}.about-band{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.about-band p{color:var(--muted)}.quote-card{padding:26px;border-left:2px solid var(--cyan);background:rgba(255,255,255,.025);border-radius:0 12px 12px 0;color:#c4d3e8}.quote-card strong{display:block;color:var(--text);margin-top:13px;font-size:12px}.contact{display:grid;grid-template-columns:1fr 1fr;gap:38px;padding:clamp(28px,5vw,52px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(130deg,rgba(17,31,51,.95),rgba(9,15,26,.95))}.contact p{color:var(--muted)}.contact-box{border:1px dashed rgba(99,226,242,.28);border-radius:12px;padding:22px;color:#9db0c9;font-size:13px}.footer{border-top:1px solid var(--line);padding:30px 0 40px;color:#8193ad;font-size:12px}.footer-inner{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.reveal{opacity:0;transform:translateY(18px);transition:opacity .65s ease,transform .65s ease}.reveal.visible{opacity:1;transform:none}
+@media(max-width:850px){.links{display:none;position:absolute;top:78px;left:0;right:0;padding:18px 22px 24px;background:#080e19;border-bottom:1px solid var(--line);flex-direction:column;align-items:flex-start}.links.open{display:flex}.menu{display:block}.nav-cta{display:none}.grid.three{grid-template-columns:repeat(2,1fr)}.about-band,.contact{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:15px}}
+@media(max-width:560px){.wrap{width:min(var(--max),calc(100% - 32px))}.nav{height:68px}.links{top:68px}.hero{padding:82px 0 70px}.hero p{font-size:16px}.hero-meta{gap:20px;margin-top:48px}.section{padding:68px 0}.grid.three,.grid.two{grid-template-columns:1fr}.card{min-height:unset}.hero:after{right:-340px}.brand{font-size:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}.reveal{opacity:1;transform:none}}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap nav">
-      <a class="brand" href="#home" aria-label="NEXORA TECHNOLOGIES home"><span class="mark">N</span><span>NEXORA <small>TECHNOLOGIES</small></span></a>
-      <nav class="links" id="navLinks" aria-label="Main navigation">
-        <a href="#about">About</a><a href="#capabilities">Capabilities</a><a href="#nexora-ai">NEXORA AI</a><a href="#research">Research</a><a href="#stories">Testimonials</a>
-      </nav>
-      <a class="nav-cta" href="#contact">Contact NEXORA <span>↗</span></a>
-      <button class="menu" id="menuBtn" aria-label="Open navigation" aria-expanded="false">☰</button>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero" id="home">
-      <div class="wrap">
-        <div class="eyebrow">The next generation of technology</div>
-        <h1>Building <span class="gradient">Intelligence.</span><br>Engineering Tomorrow.</h1>
-        <p>NEXORA TECHNOLOGIES brings together artificial intelligence, engineering, research and software innovation to explore what technology can make possible.</p>
-        <div class="actions"><a class="btn" href="#capabilities">Explore our capabilities <span>↗</span></a><a class="btn secondary" href="#about">Discover NEXORA</a></div>
-        <div class="hero-meta">
-          <div><strong>ARTIFICIAL INTELLIGENCE</strong><span>Intelligent systems and agents</span></div>
-          <div><strong>ENGINEERING</strong><span>Software and technical workflows</span></div>
-          <div><strong>RESEARCH</strong><span>Exploration and knowledge</span></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="about">
-      <div class="wrap about-band">
-        <div class="reveal"><div class="eyebrow">01 / About NEXORA</div><h2>Technology with a <span class="gradient">forward vision.</span></h2></div>
-        <div class="reveal"><p>NEXORA TECHNOLOGIES is the parent technology brand behind NEXORA AI. Its work spans artificial intelligence, engineering, research and the development of digital technology experiences.</p><p>Our direction is guided by curiosity, thoughtful engineering and the belief that powerful technology should be useful, understandable and responsibly developed.</p><a class="text-link" href="#contact">Connect with our team ↗</a></div>
-      </div>
-    </section>
-
-    <section class="section" id="capabilities">
-      <div class="wrap">
-        <div class="section-head reveal"><div><div class="eyebrow">02 / What we do</div><h2>Capabilities for a changing world.</h2></div><p>Explore the disciplines that shape the NEXORA technology ecosystem.</p></div>
-        <div class="grid three">
-          <article class="card reveal"><div class="icon">✳</div><h3>Artificial Intelligence</h3><p>Conversational intelligence, agent workflows and AI-powered experiences designed to support complex tasks.</p></article>
-          <article class="card reveal"><div class="icon">⌘</div><h3>Software Development</h3><p>Digital products, web experiences and connected systems built with practical engineering foundations.</p></article>
-          <article class="card reveal"><div class="icon">⌁</div><h3>Engineering Technology</h3><p>Engineering-focused tools and workflows for design, technical exploration and problem solving.</p></article>
-          <article class="card reveal"><div class="icon">◎</div><h3>Research & Discovery</h3><p>Source-aware research and knowledge workflows that help explore ideas and organize information.</p></article>
-          <article class="card reveal"><div class="icon">◇</div><h3>Automation Systems</h3><p>Intelligent workflow concepts that connect tools, information and repeatable digital processes.</p></article>
-          <article class="card reveal"><div class="icon">△</div><h3>Innovation & Labs</h3><p>Experimental technology concepts, prototypes and new directions across the NEXORA ecosystem.</p></article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="nexora-ai">
-      <div class="wrap">
-        <div class="feature reveal">
-          <div class="eyebrow">03 / Flagship platform</div>
-          <h2>Meet <span class="gradient">NEXORA AI.</span></h2>
-          <p>NEXORA AI is the flagship artificial-intelligence and engineering research platform within NEXORA TECHNOLOGIES. It brings conversational intelligence, research workflows, software development support, learning experiences and engineering-focused capabilities into one mobile-friendly workspace.</p>
-          <div class="pill-row"><span class="pill">Conversational AI</span><span class="pill">Intelligent agents</span><span class="pill">Research workflows</span><span class="pill">Engineering tools</span><span class="pill">Voice & vision experiences</span></div>
-          <a class="btn" href="https://github.com/dannywise093-crypto/NEXORA-AI" target="_blank" rel="noopener noreferrer">Explore the project on GitHub ↗</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="research">
-      <div class="wrap">
-        <div class="section-head reveal"><div><div class="eyebrow">04 / Research & development</div><h2>Explore. Experiment. Engineer.</h2></div><p>Research and development are central to how NEXORA investigates emerging ideas and turns them into useful technology.</p></div>
-        <div class="grid two">
-          <article class="card reveal"><div class="icon">⌕</div><h3>Knowledge & Research</h3><p>Structured exploration, source-aware retrieval and tools for working with technical information.</p></article>
-          <article class="card reveal"><div class="icon">⌬</div><h3>Prototyping & Innovation</h3><p>Iterative experimentation across software, AI and engineering-oriented digital experiences.</p></article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="stories">
-      <div class="wrap">
-        <div class="section-head reveal"><div><div class="eyebrow">05 / Testimonials</div><h2>Built with purpose. Measured by impact.</h2></div><p>We are preparing this space for verified feedback and real project stories. No customer endorsements are published here until they are approved.</p></div>
-        <div class="quote-card reveal">“Building intelligence. Engineering tomorrow.”<strong>NEXORA TECHNOLOGIES — Company motto</strong></div>
-      </div>
-    </section>
-
-    <section class="section" id="contact">
-      <div class="wrap">
-        <div class="contact reveal">
-          <div><div class="eyebrow">06 / Contact</div><h2>Let's explore what's <span class="gradient">next.</span></h2><p>Interested in NEXORA's work, technology or research direction? Reach out through the project's public channel while the official company email and contact form are being configured.</p></div>
-          <div class="contact-box"><strong style="color:#eaf4ff;display:block;font-size:15px;margin-bottom:8px">NEXORA TECHNOLOGIES</strong><p>For project enquiries and technical updates, visit our public project space.</p><a class="btn" href="https://github.com/dannywise093-crypto/NEXORA-AI" target="_blank" rel="noopener noreferrer">Visit NEXORA on GitHub ↗</a><p style="font-size:11px;margin-top:18px">Official email and domain connection: coming after domain setup.</p></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer"><div class="wrap footer-inner"><span>© <span id="year"></span> NEXORA TECHNOLOGIES. All rights reserved.</span><span>Building Intelligence. Engineering Tomorrow.</span><a href="#home">Back to top ↑</a></div></footer>
-  <script>
-    const menuBtn=document.getElementById('menuBtn'),navLinks=document.getElementById('navLinks');
-    menuBtn.addEventListener('click',()=>{const open=navLinks.classList.toggle('open');menuBtn.setAttribute('aria-expanded',String(open));menuBtn.setAttribute('aria-label',open?'Close navigation':'Open navigation')});
-    navLinks.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{navLinks.classList.remove('open');menuBtn.setAttribute('aria-expanded','false')}));
-    document.getElementById('year').textContent=new Date().getFullYear();
-    const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observer.unobserve(entry.target)}}),{threshold:.12});
-    document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
-  </script>
-</body>
-</html>
+<header class="topbar"><div class="wrap nav">
+<a class="brand" href="#home" aria-label="NEXORA TECHNOLOGIES home"><span class="mark">N</span><span>NEXORA <small>TECHNOLOGIES</small></span></a>
+<nav class="links" id="navLinks" aria-label="Main navigation"><a href="#about">About</a><a href="#divisions">Divisions</a><a href="#capabilities">Capabilities</a><a href="#nexora-ai">NEXORA AI</a><a href="#research">Research</a></nav>
+<a class="nav-cta" href="#contact">Contact NEXORA ↗</a><button class="menu" id="menuBtn" aria-label="Open navigation" aria-expanded="false">☰</button>
+</div></header>
+<main>
+<section class="hero" id="home"><div class="wrap">
+<div class="eyebrow">Advanced technologies • Intelligent engineering</div>
+<h1>Advanced Technologies.<br><span class="gradient">Intelligent Engineering.</span></h1>
+<p>NEXORA TECHNOLOGIES explores, develops and integrates next-generation technology solutions across artificial intelligence, advanced computing, software, robotics, automation and engineering.</p>
+<div class="actions"><a class="btn" href="#divisions">Explore our technology divisions ↗</a><a class="btn secondary" href="#about">Discover NEXORA</a></div>
+<div class="hero-meta"><div><strong>ADVANCED TECHNOLOGY</strong><span>Emerging systems and digital infrastructure</span></div><div><strong>INTELLIGENT ENGINEERING</strong><span>Software, automation and applied design</span></div><div><strong>RESEARCH & DEVELOPMENT</strong><span>Exploration, experimentation and innovation</span></div></div>
+</div></section>
+<section class="section" id="about"><div class="wrap about-band">
+<div class="reveal"><div class="eyebrow">01 / About NEXORA</div><h2>One technology company. <span class="gradient">Many frontiers.</span></h2></div>
+<div class="reveal"><p>NEXORA TECHNOLOGIES is an advanced technology and engineering company focused on exploring, developing and delivering next-generation technological solutions.</p><p>Our areas of focus span artificial intelligence, advanced computing, robotics, automation, software engineering, engineering systems, scientific research, digital infrastructure and emerging technologies.</p><p>Through continuous research, experimentation and thoughtful engineering, our ambition is to create intelligent solutions that address complex challenges and help shape the future of technology.</p></div>
+</div></section>
+<section class="section" id="divisions"><div class="wrap">
+<div class="section-head reveal"><div><div class="eyebrow">02 / Technology divisions</div><h2>Our technology landscape.</h2></div><p>A broad technology vision, organized around the disciplines shaping tomorrow's systems.</p></div>
+<div class="grid three">
+<article class="card reveal"><div class="icon">✳</div><h3>AI & Machine Intelligence</h3><p>Artificial intelligence, intelligent agents, conversational systems and machine-assisted workflows.</p></article>
+<article class="card reveal"><div class="icon">⌘</div><h3>Advanced Computing</h3><p>Computing platforms, high-performance workloads and modern digital infrastructure concepts.</p></article>
+<article class="card reveal"><div class="icon">⚙</div><h3>Robotics & Automation</h3><p>Robotic systems, intelligent automation and connected processes for real-world applications.</p></article>
+<article class="card reveal"><div class="icon">⌁</div><h3>Software Engineering</h3><p>Web platforms, applications, developer systems and integrated software experiences.</p></article>
+<article class="card reveal"><div class="icon">△</div><h3>Engineering Design & Simulation</h3><p>Digital engineering tools, design workflows, modeling and simulation-oriented technologies.</p></article>
+<article class="card reveal"><div class="icon">◎</div><h3>Scientific Research & Development</h3><p>Technical investigation, knowledge workflows, experimentation and prototype development.</p></article>
+<article class="card reveal"><div class="icon">◇</div><h3>Emerging Technologies</h3><p>Exploration of new technology fields, concepts and next-generation digital capabilities.</p></article>
+<article class="card reveal"><div class="icon">▦</div><h3>Enterprise Technology Solutions</h3><p>Technology integration concepts and digital solutions designed around organizational needs.</p></article>
+<article class="card reveal"><div class="icon">↗</div><h3>Digital Infrastructure</h3><p>Cloud-connected services, platform architecture and dependable digital foundations.</p></article>
+</div></div></section>
+<section class="section" id="capabilities"><div class="wrap"><div class="feature reveal">
+<div class="eyebrow">03 / What we aim to deliver</div><h2>From complex ideas to <span class="gradient">useful technology.</span></h2>
+<p>NEXORA's technology direction brings research, design and engineering together. We focus on understanding a challenge, exploring possible approaches and building technology experiences with practical value.</p>
+<div class="pill-row"><span class="pill">Research & discovery</span><span class="pill">Software development</span><span class="pill">AI systems</span><span class="pill">Engineering tools</span><span class="pill">Technology integration</span><span class="pill">Prototyping</span></div>
+</div></div></section>
+<section class="section" id="nexora-ai"><div class="wrap"><div class="feature reveal">
+<div class="eyebrow">04 / Flagship AI platform</div><h2>Meet <span class="gradient">NEXORA AI.</span></h2>
+<p>NEXORA AI is the flagship artificial-intelligence and engineering research platform within NEXORA TECHNOLOGIES. It is being developed as a unified environment for conversational intelligence, specialist agent workflows, research assistance, software development support and engineering-focused capabilities.</p>
+<div class="pill-row"><span class="pill">Conversational AI</span><span class="pill">Specialist agents</span><span class="pill">Research workflows</span><span class="pill">Engineering support</span><span class="pill">Voice & vision experiences</span></div>
+<a class="btn" href="https://github.com/dannywise093-crypto/NEXORA-AI" target="_blank" rel="noopener noreferrer">Explore NEXORA AI on GitHub ↗</a>
+</div></div></section>
+<section class="section" id="research"><div class="wrap">
+<div class="section-head reveal"><div><div class="eyebrow">05 / Research & development</div><h2>Explore. Experiment. Engineer.</h2></div><p>Research and development guide our exploration of emerging ideas and the possibilities of applied technology.</p></div>
+<div class="grid two"><article class="card reveal"><div class="icon">⌕</div><h3>Knowledge & Technical Research</h3><p>Structured exploration, source-aware retrieval and tools for working with complex technical information.</p></article><article class="card reveal"><div class="icon">⌬</div><h3>Prototyping & Innovation</h3><p>Iterative experimentation across AI, software and engineering-oriented digital experiences.</p></article></div>
+</div></section>
+<section class="section" id="contact"><div class="wrap"><div class="contact reveal">
+<div><div class="eyebrow">06 / Contact</div><h2>Let's build what comes <span class="gradient">next.</span></h2><p>For project information, technical updates and current development activity, visit the NEXORA AI public repository.</p></div>
+<div class="contact-box"><strong style="color:#eaf4ff;display:block;font-size:15px;margin-bottom:8px">NEXORA TECHNOLOGIES</strong><p>Public project and development channel</p><a class="btn" href="https://github.com/dannywise093-crypto/NEXORA-AI" target="_blank" rel="noopener noreferrer">Visit NEXORA on GitHub ↗</a><p style="font-size:11px;margin-top:18px">Official company domain and email will be connected after domain registration.</p></div>
+</div></div></section>
+</main>
+<footer class="footer"><div class="wrap footer-inner"><span>© <span id="year"></span> NEXORA TECHNOLOGIES. All rights reserved.</span><span>Advanced Technologies. Intelligent Engineering.</span><a href="#home">Back to top ↑</a></div></footer>
+<script>
+const menuBtn=document.getElementById('menuBtn'),navLinks=document.getElementById('navLinks');
+menuBtn.addEventListener('click',()=>{const open=navLinks.classList.toggle('open');menuBtn.setAttribute('aria-expanded',String(open));menuBtn.setAttribute('aria-label',open?'Close navigation':'Open navigation')});
+navLinks.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{navLinks.classList.remove('open');menuBtn.setAttribute('aria-expanded','false')}));
+document.getElementById('year').textContent=new Date().getFullYear();
+const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('visible');observer.unobserve(entry.target)}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+</script>
+</body></html>
