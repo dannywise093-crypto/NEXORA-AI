@@ -317,6 +317,45 @@ test("Copilot uses the configured OpenRouter free fallback before Workers AI", a
   }
 });
 
+test("Copilot requests a larger complete-code output and skips truncated provider responses", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    const target = String(url);
+    const payload = JSON.parse(init.body);
+    calls.push({ url: target, payload });
+    if (target.includes("integrate.api.nvidia.com")) {
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "partial source" }, finish_reason: "length" }]
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    return new Response(JSON.stringify({
+      model: "test/free-model",
+      choices: [{ message: { content: "Complete runnable source code." }, finish_reason: "stop" }]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const env = {
+      ...envWith(async () => { throw new Error("Workers AI should not be needed"); }),
+      NVIDIA_API_KEY: "test-only-nvidia-key",
+      OPENROUTER_API_KEY: "test-only-openrouter-key"
+    };
+    const response = await worker.fetch(request("/api/copilot", {
+      method: "POST",
+      body: validBody
+    }), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.answer, "Complete runnable source code.");
+    assert.equal(body.provider, "OpenRouter Free Models Router");
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].payload.max_tokens, 12000);
+    assert.equal(calls[1].payload.max_tokens, 12000);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("chat rejects malformed message roles", async () => {
   const response = await worker.fetch(request("/api/chat", {
     method: "POST",
