@@ -6,12 +6,11 @@ import { runNexoraAgentTeam } from "./agent-orchestrator.js";
 import { runNexoraCore } from "./nexora-core.js";
 import { NexoraBrowserSession } from "./browser-agent.js";
 const MODELS = [
-  // Keep ordinary chat inside the short request window used by the hosted UI.
-  // The compact model is the fast first fallback; larger models are bounded retries.
-  { id: "@cf/meta/llama-3.1-8b-instruct-fast", timeoutMs: 10_000 },
-  { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", timeoutMs: 6_000 },
-  { id: "@cf/google/gemma-4-26b-a4b-it", timeoutMs: 3_000 },
-  { id: "@cf/zai-org/glm-4.7-flash", timeoutMs: 3_000 },
+  // Allow enough wall-clock time for real inference before moving to a backup.
+  { id: "@cf/meta/llama-3.1-8b-instruct-fast", timeoutMs: 12_000 },
+  { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", timeoutMs: 10_000 },
+  { id: "@cf/google/gemma-4-26b-a4b-it", timeoutMs: 8_000 },
+  { id: "@cf/zai-org/glm-4.7-flash", timeoutMs: 8_000 },
 ];
 const SYSTEM_PROMPT = `You are NEXORA, a capable general-purpose AI assistant.
 Be accurate, clear, and honest about uncertainty. Explain concepts clearly, solve
@@ -686,7 +685,7 @@ export default {
             max_tokens: isCopilot ? 6000 : (researchMode ? 6000 : 4096),
             stream: false
           }),
-          signal: AbortSignal.timeout(6_000)
+          signal: AbortSignal.timeout(15_000)
         });
         const result = await upstream.json().catch(() => ({}));
         if (upstream.ok) {
@@ -704,6 +703,53 @@ export default {
         console.warn("NEXORA NVIDIA inference connection failed", keyIndex === 0 ? "primary" : "backup");
       }
     }
+    // OpenRouter is advertised by /api/health and /api/providers as a
+    // free-only fallback. Actually invoke it here before Workers AI so the
+    // configured fallback is not merely reported as available.
+    if (env.OPENROUTER_API_KEY) {
+      const startedAt = Date.now();
+      try {
+        const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + env.OPENROUTER_API_KEY,
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "X-Title": "NEXORA AI"
+          },
+          body: JSON.stringify({
+            model: "openrouter/free",
+            messages: [{ role: "system", content: systemPrompt }, ...modelMessages],
+            temperature: isCopilot ? 0.2 : 0.4,
+            max_tokens: isCopilot ? 6000 : (researchMode ? 6000 : 4096),
+            stream: false
+          }),
+          signal: AbortSignal.timeout(12_000)
+        });
+        const result = await upstream.json().catch(() => ({}));
+        if (upstream.ok) {
+          const answer = extractAnswer(result);
+          if (answer) {
+            return json({
+              answer: normalizeAnswerText(answer),
+              provider: "OpenRouter Free Models Router",
+              model: result.model || "openrouter/free",
+              fallbackUsed: true,
+              research: isCopilot ? copilotResearch : research,
+              skills: { selected: routedSkills.skills.map(({ id, name }) => ({ id, name })), specialists: routedSkills.specialists, ...skillInventory },
+            });
+          }
+          failures.push({ provider: "openrouter", status: "empty_response", durationMs: Date.now() - startedAt });
+        } else {
+          failures.push({ provider: "openrouter", status: "upstream_error", httpStatus: upstream.status, durationMs: Date.now() - startedAt });
+          console.warn("NEXORA OpenRouter inference failed", upstream.status);
+        }
+      } catch (error) {
+        failures.push({ provider: "openrouter", status: classifyAIError(error).status, durationMs: Date.now() - startedAt });
+        console.warn("NEXORA OpenRouter inference connection failed", String(error?.message || "").slice(0, 160));
+      }
+    }
+
     for (const model of MODELS) {
       const startedAt = Date.now();
       try {
