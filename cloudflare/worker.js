@@ -742,9 +742,9 @@ export default {
               return json({
                 answer: normalizeAnswerText(answer),
                 provider: "OpenRouter Free Models Router",
-              model: result.model || "openrouter/free",
-              fallbackUsed: true,
-              research: isCopilot ? copilotResearch : research,
+                model: result.model || "openrouter/free",
+                fallbackUsed: true,
+                research: isCopilot ? copilotResearch : research,
                 skills: { selected: routedSkills.skills.map(({ id, name }) => ({ id, name })), specialists: routedSkills.specialists, ...skillInventory },
               });
             }
