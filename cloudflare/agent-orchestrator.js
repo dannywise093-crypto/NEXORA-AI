@@ -179,7 +179,6 @@ export async function callNexoraModel(env, system, prompt, maxTokens = 900, prof
   const primaryModel = "nvidia/nemotron-3.5-lightning-30b-a3b";
   const fallbackModel = "nvidia/nemotron-3.5-bolt-e4b";
   const timeoutMs = profile === "fast" ? 22_000 : 28_000;
-  const attempts = [];
 
   async function requestNvidia(model, key) {
     return withNvidiaRequestSlot(async () => {
