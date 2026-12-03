@@ -284,6 +284,39 @@ test("chat tries the final backup and returns a retryable error only if every mo
   ]);
 });
 
+test("Copilot uses the configured OpenRouter free fallback before Workers AI", async () => {
+  const originalFetch = globalThis.fetch;
+  let upstreamCall;
+  globalThis.fetch = async (url, init) => {
+    upstreamCall = { url: String(url), init };
+    return new Response(JSON.stringify({
+      model: "test/free-model",
+      choices: [{ message: { content: "Copilot recovered through OpenRouter." } }]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const env = {
+      ...envWith(async () => { throw new Error("Workers AI should not be reached after OpenRouter succeeds"); }),
+      OPENROUTER_API_KEY: "test-only-openrouter-key"
+    };
+    const response = await worker.fetch(request("/api/copilot", {
+      method: "POST",
+      body: validBody
+    }), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.answer, "Copilot recovered through OpenRouter.");
+    assert.equal(body.provider, "OpenRouter Free Models Router");
+    assert.equal(body.model, "test/free-model");
+    assert.equal(body.fallbackUsed, true);
+    assert.equal(upstreamCall.url, "https://openrouter.ai/api/v1/chat/completions");
+    assert.equal(upstreamCall.init.headers.Authorization, "Bearer test-only-openrouter-key");
+    assert.equal(JSON.parse(upstreamCall.init.body).model, "openrouter/free");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("chat rejects malformed message roles", async () => {
   const response = await worker.fetch(request("/api/chat", {
     method: "POST",
