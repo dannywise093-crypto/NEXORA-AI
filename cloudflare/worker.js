@@ -3,6 +3,7 @@ import { archiveResearchResults } from "./knowledgeArchive.js";
 import { buildSkillContext, getSkillCatalogStats } from "./skill-orchestrator.js";
 import { checkProviderHealth, formatMultiProviderEvidence, runResearchSearch } from "./provider-integrations.js";
 import { runNexoraAgentTeam } from "./agent-orchestrator.js";
+import { runNexoraCore } from "./nexora-core.js";
 import { NexoraBrowserSession } from "./browser-agent.js";
 const MODELS = [
   // Keep ordinary chat inside the short request window used by the hosted UI.
@@ -609,6 +610,24 @@ export default {
       + "\n\n" + skillInventoryPrompt
       + (routedSkills.context ? "\n\n" + routedSkills.context : "")
       + (isCuOptTask(latestPrompt) ? "\n\n" + CUOPT_SKILL_PROMPT : "");
+    if (body?.coreMode === true && !isCopilot) {
+      try {
+        const brainRun = await runNexoraCore({ prompt: latestPrompt, evidence: agentEvidence, env });
+        return json({
+          answer: normalizeAnswerText(brainRun.answer),
+          provider: brainRun.provider,
+          model: brainRun.model,
+          orchestrationModel: "nexora-core-intelligence-v1",
+          coreMode: true,
+          brainRun,
+          research,
+          skills: { selected: routedSkills.skills.map(({ id, name }) => ({ id, name })), specialists: routedSkills.specialists, ...skillInventory }
+        });
+      } catch (error) {
+        console.warn("NEXORA Core Intelligence failed.", String(error?.message || "unknown error").slice(0, 180));
+        return json({ error: "NEXORA Core Intelligence could not complete this request. Check configured inference providers and try again.", code: "CORE_INFERENCE_UNAVAILABLE" }, 503, { "retry-after": "5" });
+      }
+    }
     if (runAgentWorkflow) {
       try {
         const teamResult = await runNexoraAgentTeam({
