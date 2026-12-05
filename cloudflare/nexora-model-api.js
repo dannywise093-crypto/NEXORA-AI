@@ -74,10 +74,16 @@ async function authenticateApiKey(request, env) {
   if (!env.KNOWLEDGE_DB) {
     return { error: response({ error: { message: "NEXORA developer API storage is not configured.", type: "configuration_error" } }, 503) };
   }
-  const keyHash = await sha256(rawKey);
-  const result = await env.KNOWLEDGE_DB.prepare(
-    "SELECT k.id, k.user_id, k.tier, k.status, u.email_verified_at FROM nexora_api_keys k JOIN nexora_users u ON u.id = k.user_id WHERE k.key_hash = ? LIMIT 1"
-  ).bind(keyHash).first();
+  let result;
+  try {
+    const keyHash = await sha256(rawKey);
+    result = await env.KNOWLEDGE_DB.prepare(
+      "SELECT k.id, k.user_id, k.tier, k.status, u.email_verified_at FROM nexora_api_keys k JOIN nexora_users u ON u.id = k.user_id WHERE k.key_hash = ? LIMIT 1"
+    ).bind(keyHash).first();
+  } catch (error) {
+    console.error("NEXORA API key lookup failed", String(error?.message || "database error").slice(0, 120));
+    return { error: response({ error: { message: "NEXORA developer API storage is temporarily unavailable.", type: "service_unavailable" } }, 503, { "retry-after": "5" }) };
+  }
   if (!result || result.status !== "active" || !result.email_verified_at) {
     return { error: response({ error: { message: "The NEXORA API key is invalid, revoked, or not authorized.", type: "authentication_error" } }, 401) };
   }
