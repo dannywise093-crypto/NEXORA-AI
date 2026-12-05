@@ -37,6 +37,10 @@ When `NVIDIA_API_KEY` is configured as a private Worker secret, NVIDIA API Catal
 
 Review the official [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) before enabling paid usage.
 
+## NEXORA Developer Model API
+
+The initial four-tier, OpenAI-compatible developer API is documented in [docs/NEXORA_MODEL_API.md](docs/NEXORA_MODEL_API.md). The Free model runtime is implemented; Medium, High, and Max are registered but remain disabled until their entitlements and evaluations are ready. Developer account/key issuance is still in progress.
+
 ## Continuous Knowledge Engine
 
 NEXORA AI includes request-time, source-aware web retrieval in `cloudflare/knowledge.js`. This is retrieval-augmented generation, not continuous model retraining. The underlying model weights do not automatically update.
