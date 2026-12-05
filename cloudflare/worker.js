@@ -5,6 +5,7 @@ import { checkProviderHealth, formatMultiProviderEvidence, runResearchSearch } f
 import { runNexoraAgentTeam } from "./agent-orchestrator.js";
 import { runNexoraCore } from "./nexora-core.js";
 import { NexoraBrowserSession } from "./browser-agent.js";
+import { handleNexoraModelApi } from "./nexora-model-api.js";
 const MODELS = [
   // Allow enough wall-clock time for real inference before moving to a backup.
   { id: "@cf/meta/llama-3.1-8b-instruct-fast", timeoutMs: 12_000 },
@@ -261,6 +262,7 @@ async function runModelWithCapacityRetry(env, model, messages, timeoutMs, system
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/v1/")) return handleNexoraModelApi(request, env, url);
     // The private Pages-to-Worker token protects the gateway. End users do
     // not need Google accounts or browser sign-in sessions.
     if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
