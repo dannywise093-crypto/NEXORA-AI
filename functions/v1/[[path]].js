@@ -12,8 +12,10 @@ export async function onRequest({ request, env }) {
   const path = url.pathname.replace(/^\/v1/, "") || "/";
   if (!["/models", "/chat/completions"].includes(path)) return json({ error: { message: "NEXORA API route not found." } }, 404);
   if (!["GET", "POST"].includes(request.method)) return json({ error: { message: "Method not allowed." } }, 405);
+  let rawBody = "";
   if (request.method === "POST") {
     const raw = await request.text();
+    rawBody = raw;
     if (raw.length > 64 * 1024) return json({ error: { message: "Request body exceeds 64 KB." } }, 413);
     let body;
     try { body = JSON.parse(raw); } catch { return json({ error: { message: "A valid JSON request body is required." } }, 400); }
@@ -27,7 +29,7 @@ export async function onRequest({ request, env }) {
     const upstream = await fetch(GATEWAY_URL + "/v1" + path, {
       method: request.method,
       headers,
-      ...(request.method === "POST" ? { body: await request.clone().text() } : {}),
+      ...(request.method === "POST" ? { body: rawBody } : {}),
     });
     return new Response(upstream.body, {
       status: upstream.status,
