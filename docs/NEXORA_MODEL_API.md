@@ -1,24 +1,34 @@
 # NEXORA Model API
 
-This is the first implementation slice of NEXORA's own developer-facing, OpenAI-compatible API. It routes requests to NEXORA-branded model IDs while keeping the inference model mapping on the server.
+NEXORA's developer API exposes NEXORA model identities and sends inference requests only to the private NEXORA native model-runtime service. It does not select, call, or fall back to third-party model providers.
 
-## Model catalogue
+## NEXORA model catalogue
 
-| Public model ID | Tier | Current inference mapping | Availability |
-|---|---|---|---|
-| `nexora-free` | Free | `@cf/meta/llama-3.1-8b-instruct-fast` | Enabled; 50 requests per API key per UTC day |
-| `nexora-medium` | Medium | `@cf/google/gemma-4-26b-a4b-it` | Reserved; disabled pending entitlement and evaluation |
-| `nexora-high` | High | `@cf/zai-org/glm-4.7-flash` | Reserved; disabled pending entitlement and evaluation |
-| `nexora-max` | Max | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | Reserved; disabled pending entitlement and evaluation |
+| Public model ID | Tier | Availability in this build |
+|---|---|---|
+| `nexora-free` | Free | API route enabled; native weights/runtime still required |
+| `nexora-medium` | Medium | Reserved; disabled pending its native model and evaluation |
+| `nexora-high` | High | Reserved; disabled pending its native model and evaluation |
+| `nexora-max` | Max | Reserved; disabled pending its native model and evaluation |
 
-These are NEXORA product tiers, not claims of parity with Gemini, Grok, Claude, or ChatGPT. The current mappings are hosted inference models; NEXORA owns the public API contract, tier policy, routing, and developer experience, but does not yet own or train the underlying model weights.
+These are NEXORA product identities. The names do not claim parity with other AI products. The actual NEXORA model weights, tokenizer, inference engine, training pipeline, evaluation suite, and serving capacity are separate engineering deliverables; this API patch does not pretend those assets already exist.
+
+## Runtime boundary
+
+The API requires a private Cloudflare Worker Service Binding named `NEXORA_MODEL_RUNTIME`. The binding must target the NEXORA-owned inference service and implement:
+
+- `POST /v1/infer`
+- Request JSON: `{ "model": "nexora-free", "messages": [...], "max_tokens": 1024, "temperature": 0.4, "request_id": "..." }`
+- Success JSON: `{ "model": "nexora-free", "output": { "text": "..." } }`
+
+The service must load and run the corresponding NEXORA-owned checkpoint. It must reject unknown model IDs and must not proxy prompts to external model APIs. The API gateway fails closed with `503 native_runtime_unavailable` when the service binding is missing; there is no external fallback.
 
 ## Endpoints
 
-- `GET /v1/models` — authenticated model catalogue.
-- `POST /v1/chat/completions` — OpenAI-compatible non-streaming chat completion.
+- `GET /v1/models` — authenticated NEXORA model catalogue.
+- `POST /v1/chat/completions` — OpenAI-compatible, non-streaming chat completion.
 
-Example request:
+Example:
 
 ```http
 POST /v1/chat/completions
@@ -29,30 +39,28 @@ Content-Type: application/json
 ```json
 {
   "model": "nexora-free",
-  "messages": [
-    { "role": "user", "content": "Explain what an API is." }
-  ],
+  "messages": [{ "role": "user", "content": "Explain what an API is." }],
   "max_tokens": 800
 }
 ```
 
-The API key's database tier determines the allowed model. A caller cannot upgrade their tier by changing the request's `model` field. The server caps output tokens and enforces a daily request allowance. API keys are looked up by SHA-256 digest; raw keys are never stored.
+The API key's database tier determines the allowed model. Raw API keys are never stored; only SHA-256 hashes are stored. Daily request limits are enforced in D1.
 
-## Deployment prerequisites
+## Current implementation status
 
-1. Apply D1 migrations in order to the database bound as `KNOWLEDGE_DB`. This includes `0002_nexora_developer_identity.sql` (developer identity and API-key tables) and `0003_nexora_api_usage.sql` (daily usage ledger).
-2. Confirm the deployed Worker has the `AI` binding and that the D1 binding points to the intended database.
-3. Provision API keys only through the authenticated developer-account/key-creation flow. That account/key-creation flow is not part of this first API runtime slice yet.
-4. Deploy the Worker and Pages Functions together, then test with a newly issued Free key.
+Implemented in this API slice:
+- NEXORA-branded model catalogue and OpenAI-compatible endpoint.
+- NEXORA API-key authentication and tier enforcement.
+- Daily usage accounting.
+- Private service-binding contract to the NEXORA-owned inference runtime.
+- Fail-closed behavior: no third-party model fallback.
 
-Do not insert raw API keys into source code, commit them, or expose them in browser bundles.
+Still required before real answers can be generated:
+1. Build/train or otherwise produce NEXORA-owned model checkpoints and tokenizer assets.
+2. Implement the native inference engine that loads those checkpoints; do not wrap another provider's hosted model and call it NEXORA.
+3. Deploy the inference service and bind it as `NEXORA_MODEL_RUNTIME`.
+4. Benchmark quality, latency, safety, and capacity for each tier.
+5. Implement developer registration, email verification, secure key creation/revocation dashboard, and tier entitlements.
+6. Apply D1 migrations in order and deploy the Worker and Pages Function.
 
-## Not implemented yet
-
-- Developer registration, email verification, Google OAuth callback, sessions, and account recovery.
-- Secure one-time API key creation/revocation dashboard.
-- Medium, High, and Max entitlements, billing, and quotas.
-- Streaming responses, embeddings, tool calling, and model evaluation/benchmarking.
-- NEXORA-owned model weights or model training/fine-tuning.
-
-Until entitlement checks and evaluations are complete, only the Free model is enabled. Higher tiers are deliberately blocked even though their public IDs and server-side model mappings are registered.
+Until the native model weights and inference service exist, the API can authenticate keys and list model identities, but chat requests intentionally return HTTP 503. The Free tier is not yet a functioning generative model.
