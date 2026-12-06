@@ -1,5 +1,11 @@
 {
-  "tokenizer": {"type":"utf8-byte-baseline","vocab_size":258,"bos_token_id":256,"eos_token_id":257},
+  "tokenizer": {
+    "type": "bpe-bytelevel",
+    "vocab_size": 16000,
+    "bos_token": "[BOS]",
+    "eos_token": "[EOS]",
+    "tokenizer_file": "artifacts/tokenizer.json"
+  },
   "tiers": {
     "free": {"model_id":"nexora-free","status":"prototype","n_layer":8,"n_head":6,"n_embd":384,"block_size":512,"dropout":0.1,"approx_parameters":14000000},
     "medium": {"model_id":"nexora-medium","status":"planned","n_layer":12,"n_head":12,"n_embd":768,"block_size":1024,"dropout":0.1,"approx_parameters":85000000},
