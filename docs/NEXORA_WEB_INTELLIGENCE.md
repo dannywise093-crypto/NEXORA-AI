@@ -11,6 +11,8 @@ All endpoints require `Authorization: Bearer <ATLAS_GATEWAY_TOKEN>`.
 - `POST /api/web-intelligence` with `{"action":"open","url":"https://example.com"}` or `{"action":"read","url":"..."}`.
 - `POST /api/web-intelligence` with `{"action":"research","topic":"...","queryCount":4,"pagesToRead":3}`.
 - `POST /api/web-intelligence` with `{"action":"citations","sources":[{"title":"...","url":"https://..."}]}`.
+- `POST /api/web-intelligence` with `{"action":"knowledge_retrieve","query":"climate research","limit":10,"offset":0}` to search archived sources and snippets.
+- `POST /api/web-intelligence` with `{"action":"source_history","url":"https://example.com/article"}` to inspect first-seen/last-seen metadata and stored snippets.
 
 ## Four engines
 
@@ -34,8 +36,8 @@ All endpoints require `Authorization: Bearer <ATLAS_GATEWAY_TOKEN>`.
 
 4. **Knowledge Engine**
    - Research Archive: the existing knowledgeArchive.js stores bounded public search evidence in D1 when KNOWLEDGE_DB is configured.
-   - Knowledge Retrieval: archived sources/chunks are stored for later retrieval; a dedicated user-facing retrieval action remains a follow-up.
-   - Source History: first-seen and last-seen timestamps are maintained in the archive schema; a dedicated history API remains a follow-up.
+   - Knowledge Retrieval: the authenticated `knowledge_retrieve` action searches archived titles, publishers, URLs, and snippets, with bounded pagination and up to five snippets per source.
+   - Source History: the authenticated `source_history` action returns first-seen/last-seen timestamps, verification status, and up to 20 stored snippet records. This is observed metadata/snippet history, not a complete snapshot of every page revision.
 
 ## API surface
 
@@ -44,7 +46,7 @@ The authenticated /api/web-intelligence endpoint exposes operations for these fo
 
 Existing optional search-provider secrets are reused: `TAVILY_API_KEY`, `EXA_API_KEY`, `NIMBLE_API_KEY`, `SERPER_API_KEY`, and `YDC_API_KEY`. Without configured providers, search tries DuckDuckGo's public HTML endpoint. This is provider-independent orchestration, not a claim that NEXORA owns or indexes the global web.
 
-The existing `ATLAS_GATEWAY_TOKEN` and `AI` bindings are reused. No secrets belong in browser code or committed configuration.
+The existing `ATLAS_GATEWAY_TOKEN`, `KNOWLEDGE_DB`, and `AI` bindings are reused. Apply `migrations/0001_knowledge_archive.sql` to the bound D1 database before using Knowledge Engine retrieval/history actions. No secrets belong in browser code or committed configuration.
 
 ## Operational and trust boundaries
 

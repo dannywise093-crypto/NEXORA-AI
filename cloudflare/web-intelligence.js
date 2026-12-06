@@ -1,3 +1,4 @@
+import { archiveResearchResults } from "./knowledgeArchive.js";
 // NEXORA WEB INTELLIGENCE — modular, request-time web search and research.
 const MAX_QUERY = 240;
 const MAX_RESULTS = 12;
@@ -182,7 +183,7 @@ export async function deepResearch(topic, env, options = {}) {
   return {status:sources.length?"ok":"unavailable",topic:clean(topic,MAX_QUERY),queries:queryResults,sources,pagesRead:evidence.length,evidence,verification,checkedAt:new Date().toISOString()};
 }
 
-// 4. CITATION ENGINE
+// Citation Generator — a Research Engine submodule
 export function retrieveSources(research) {
   return uniqueSources(research?.sources||[],[],[]).map((source,index)=>({...source,sourceNumber:index+1}));
 }
@@ -193,7 +194,52 @@ export function attributeSources(sources) {
   return (sources||[]).map((s,i)=>({marker:"["+(i+1)+"]",title:s.title,url:s.url,domain:domainOf(s.url),provider:s.provider||"unknown"}));
 }
 
-// 5. INTELLIGENCE API
+// 4. KNOWLEDGE ENGINE — bounded retrieval over the existing D1 archive.
+function boundedPage(value, fallback, maximum) {
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 ? Math.min(number, maximum) : fallback;
+}
+export async function retrieveKnowledge(database, query = "", options = {}) {
+  if (!database) return { status:"disabled", sources:[], total:0 };
+  const term = clean(query, 180).toLowerCase();
+  const pattern = term ? "%" + term + "%" : "";
+  const limit = boundedPage(options.limit, 10, 50);
+  const offset = Math.max(0, Math.min(10000, Number.isInteger(Number(options.offset)) ? Number(options.offset) : 0));
+  const result = await database.prepare(
+    `SELECT id, canonical_url, title, publisher, published_at, first_seen_at, last_seen_at, verification_status, trust_score
+     FROM knowledge_sources
+     WHERE (? = '' OR lower(title) LIKE ? ESCAPE '\\' OR lower(publisher) LIKE ? ESCAPE '\\' OR lower(canonical_url) LIKE ? ESCAPE '\\'
+       OR EXISTS (SELECT 1 FROM knowledge_chunks c WHERE c.source_id = knowledge_sources.id AND lower(c.content) LIKE ? ESCAPE '\\'))
+     ORDER BY last_seen_at DESC LIMIT ? OFFSET ?`
+  ).bind(term, pattern, pattern, pattern, pattern, limit, offset).all();
+  const sources = [];
+  for (const row of result.results || []) {
+    const chunks = await database.prepare(
+      "SELECT chunk_index, content, created_at FROM knowledge_chunks WHERE source_id = ? ORDER BY chunk_index ASC LIMIT 5"
+    ).bind(row.id).all();
+    sources.push({ ...row, chunks: chunks.results || [] });
+  }
+  return { status:"ok", query:term, limit, offset, sources, returned:sources.length };
+}
+export async function getSourceHistory(database, value) {
+  if (!database) return { status:"disabled", source:null, chunks:[] };
+  let canonicalUrl;
+  try {
+    const parsed = new URL(String(value || ""));
+    if (!["http:","https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error();
+    canonicalUrl = parsed.href;
+  } catch { throw new Error("A valid public HTTP or HTTPS source URL is required."); }
+  const result = await database.prepare(
+    "SELECT id, canonical_url, title, publisher, published_at, first_seen_at, last_seen_at, verification_status, trust_score FROM knowledge_sources WHERE canonical_url = ? LIMIT 1"
+  ).bind(canonicalUrl).first();
+  if (!result) return { status:"ok", source:null, chunks:[] };
+  const chunks = await database.prepare(
+    "SELECT chunk_index, content, content_hash, created_at FROM knowledge_chunks WHERE source_id = ? ORDER BY created_at DESC LIMIT 20"
+  ).bind(result.id).all();
+  return { status:"ok", source:result, chunks:chunks.results || [] };
+}
+
+// AUTHENTICATED API SURFACE — not a fifth engine
 function constantTimeEqual(a,b) {
   if (typeof a!=="string" || typeof b!=="string" || !a || !b) return false;
   let diff=a.length^b.length; const n=Math.max(a.length,b.length);
@@ -255,14 +301,23 @@ export async function handleWebIntelligence(request,env) {
       if (!topic) return json({error:"Research topic is required."},400);
       const result=await deepResearch(topic,env,body);
       const sources=retrieveSources(result);
+      const archive=await archiveResearchResults(env?.KNOWLEDGE_DB,result,result.checkedAt);
       const generated=await generateResponse(result,env);
-      return json({ok:true,...result,sources,citations:formatCitations(sources),attribution:attributeSources(sources),response:generated});
+      return json({ok:true,...result,archive,sources,citations:formatCitations(sources),attribution:attributeSources(sources),response:generated});
+    }
+    if (action==="knowledge_retrieve") {
+      if (!env?.KNOWLEDGE_DB) return json({error:"Knowledge archive is not configured."},503);
+      return json({ok:true,...await retrieveKnowledge(env.KNOWLEDGE_DB,body.query,body)});
+    }
+    if (action==="source_history") {
+      if (!env?.KNOWLEDGE_DB) return json({error:"Knowledge archive is not configured."},503);
+      return json({ok:true,...await getSourceHistory(env.KNOWLEDGE_DB,body.url)});
     }
     if (action==="citations") {
       const sources=retrieveSources({sources:Array.isArray(body.sources)?body.sources:[]});
       return json({ok:true,sources,citations:formatCitations(sources),attribution:attributeSources(sources)});
     }
-    return json({error:"Unsupported action. Use search, open, read, research, or citations."},400);
+    return json({error:"Unsupported action. Use search, open, read, research, knowledge_retrieve, source_history, or citations."},400);
   } catch(error) {
     return json({error:clean(error?.message||"Web intelligence request failed.",300)},400);
   }

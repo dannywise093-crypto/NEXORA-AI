@@ -14,7 +14,7 @@ export const NEXORA_DIVISIONS = [
   {
     id: "robotics-automation",
     name: "Robotics & Intelligent Automation",
-    terms: ["robot", "robotics", "automation", "autonomous system", "robot arm", "motion planning", "control system", "digital twin", "robot simulation"]
+    terms: ["robot", "robotics", "robotics simulation", "automation", "autonomous system", "robot arm", "motion planning", "control system", "digital twin", "robot simulation"]
   },
   {
     id: "software-engineering",
