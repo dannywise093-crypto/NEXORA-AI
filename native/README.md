@@ -46,7 +46,7 @@ python -m nexora_native.train_tokenizer \
 
 This trains a ByteLevel BPE tokenizer using only the prepared corpus and writes a tokenizer manifest containing its SHA-256 fingerprint and the corpus fingerprint. The actual vocabulary size may be lower than requested if the corpus is too small. A production tokenizer needs a sufficiently large, diverse, reviewed corpus and multilingual/code coverage evaluation.
 
-### 4. Train the Free model
+### 4. Phase 3: train the NEXORA Free base model
 
 ~~~bash
 python -m nexora_native.train \
@@ -60,7 +60,7 @@ python -m nexora_native.train \
   --output ./artifacts/nexora-free.pt
 ~~~
 
-The checkpoint embeds the tokenizer JSON and records the corpus hash, optional corpus manifest, seed, device, training settings, token counts, and parameter count. Checkpoints and corpora are git-ignored. Use a suitable cloud GPU for meaningful training; an Android phone is best used to manage the repository and training job, not to train the full Free prototype.
+The trainer splits at the document level (rather than randomly splitting one flattened token stream), logs train/validation loss and perplexity, and saves the best validation checkpoint. The checkpoint embeds tokenizer JSON and records corpus hashes, settings, and token counts. Checkpoints, metrics, and corpora are git-ignored. Use a suitable cloud GPU for meaningful training; an Android phone is best used to manage the repository and training job, not to train the full Free prototype.\n\n### 5. Evaluate on a separate held-out corpus\n\nPrepare a separate JSONL evaluation file using the same rights-review and preparation process, but do not use it to train the tokenizer or model. Then run:\n\n~~~bash\npython -m nexora_native.evaluate \\\n  --checkpoint ./artifacts/nexora-free.pt \\\n  --data ./data/held-out-evaluation.jsonl \\\n  --output ./artifacts/nexora-free-evaluation.json\n~~~\n\nThe evaluator reports held-out next-token loss and perplexity with hashes for the checkpoint and evaluation corpus. Perplexity is a language-modeling metric; it does not establish instruction following, reasoning, factuality, or safety. The held-out set must be distinct from training and tokenizer-development data.
 
 ## Model-family plan
 
@@ -78,7 +78,7 @@ These are architecture planning estimates, not measured checkpoint sizes or capa
 1. No trained NEXORA model weights or tokenizer artifact are committed.
 2. The BPE tokenizer implementation is ready, but it has not yet been trained on an approved corpus.
 3. The data screening rules are basic heuristics; they cannot guarantee removal of all personal data or establish legal rights.
-4. The model objective is causal next-token prediction. Instruction tuning, preference optimization, tool use, retrieval, multimodal input, and safety alignment are not implemented.
+4. The model objective is causal next-token prediction. Instruction tuning, preference optimization, tool use, retrieval, multimodal input, and safety alignment are not implemented. Phase 3 supplies a reproducible training loop and held-out perplexity evaluator, but does not supply a real dataset, trained tokenizer, or trained checkpoint.
 5. The native runtime can load the tokenizer embedded in a newly produced checkpoint, but no runtime deployment or production checkpoint exists.
 6. The Developer Model API is configured for the private native runtime, but remains unavailable until a trained, evaluated checkpoint is deployed. Other chat gateway/specialist inference paths still need a later migration.
 
@@ -88,4 +88,4 @@ These are architecture planning estimates, not measured checkpoint sizes or capa
 PYTHONPATH=. python -m unittest discover -s tests -v
 ~~~
 
-The CI workflow compiles the package and tests tokenizer round-trips, data-rights filtering, deduplication, sensitive-data screening, and model forward/loss behavior.
+The CI workflow compiles the package and tests tokenizer round-trips, data-rights filtering, deduplication, sensitive-data screening, document-level train/validation splitting, held-out evaluation, and model forward/loss behavior.
