@@ -17,7 +17,7 @@ The prototype does not use pretrained third-party model weights or hosted model 
 1. No trained NEXORA weights are included. The model starts with random weights and will not provide useful assistant answers until trained.
 2. The byte tokenizer is a research baseline, not a production BPE or SentencePiece tokenizer. It is inefficient for natural language.
 3. The training objective is causal next-token prediction. Instruction tuning, preference optimization, tool use, retrieval, multimodal input, and safety alignment are not implemented.
-4. The FastAPI service is not connected to the Cloudflare gateway. Production must not claim to serve native weights until a real checkpoint is trained, evaluated, and deployed.
+4. The developer API is wired to call this private FastAPI runtime, but the runtime is not yet deployed or configured. API chat requests intentionally return 503 until a real checkpoint is trained, evaluated, and loaded.
 5. The four product tiers are capacity targets, not capability or quality guarantees.
 
 ## Model-family plan
