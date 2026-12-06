@@ -35,7 +35,7 @@ python -m nexora_native.dataset \
 
 The pipeline fails closed for unknown rights, requires a source identifier and explicit rights confirmation, removes normalized exact duplicates, applies length bounds, and screens for common personal-data/credential patterns. Rejected text is not written to the report. Automated screening is imperfect and is not a substitute for human review. Keep all corpora and manifests local/private unless you have permission to publish them.
 
-### 3. Train the BPE tokenizer
+### 3. Phase 4: audit the prepared corpus and obtain human approval\n\nRun the aggregate-only audit (it never writes source text into the report):\n\n~~~bash\npython -m nexora_native.audit_corpus \\\n  --data ./data/prepared-training.jsonl \\\n  --output ./data/corpus-audit.json \\\n  --min-documents 1000 \\\n  --min-sources 10\n~~~\n\nThe default minimums are initial safeguards, not proof of sufficient scale or diversity. Review the source distribution, script counts, duplicates, document lengths, source rights, privacy, attribution, and content quality manually. The audit report must pass its basic quality gate. Create a private `approval-record.json` only after a real human review; do not copy this example as approval:\n\n~~~json\n{\n  "corpus_sha256": "<SHA256 of prepared-training.jsonl>",\n  "audit_report_sha256": "<SHA256 of corpus-audit.json>",\n  "reviewer": "<reviewer identity>",\n  "reviewed_at": "<ISO-8601 timestamp>",\n  "approved": true,\n  "rights_reviewed": true,\n  "privacy_reviewed": true,\n  "quality_reviewed": true,\n  "attribution_reviewed": true\n}\n~~~\n\nTraining checks that both hashes match the exact corpus and audit report, and refuses to start without all four review confirmations and an identified reviewer. Keep approval records private if they contain reviewer identity. Automated checks cannot establish legal permission or guarantee that personal data is absent.\n\n### 4. Train the BPE tokenizer
 
 ~~~bash
 python -m nexora_native.train_tokenizer \
@@ -46,7 +46,7 @@ python -m nexora_native.train_tokenizer \
 
 This trains a ByteLevel BPE tokenizer using only the prepared corpus and writes a tokenizer manifest containing its SHA-256 fingerprint and the corpus fingerprint. The actual vocabulary size may be lower than requested if the corpus is too small. A production tokenizer needs a sufficiently large, diverse, reviewed corpus and multilingual/code coverage evaluation.
 
-### 4. Phase 3: train the NEXORA Free base model
+### 5. Phase 3: train the NEXORA Free base model
 
 ~~~bash
 python -m nexora_native.train \
@@ -60,7 +60,7 @@ python -m nexora_native.train \
   --output ./artifacts/nexora-free.pt
 ~~~
 
-The trainer splits at the document level (rather than randomly splitting one flattened token stream), logs train/validation loss and perplexity, and saves the best validation checkpoint. The checkpoint embeds tokenizer JSON and records corpus hashes, settings, and token counts. Checkpoints, metrics, and corpora are git-ignored. Use a suitable cloud GPU for meaningful training; an Android phone is best used to manage the repository and training job, not to train the full Free prototype.\n\n### 5. Evaluate on a separate held-out corpus\n\nPrepare a separate JSONL evaluation file using the same rights-review and preparation process, but do not use it to train the tokenizer or model. Then run:\n\n~~~bash\npython -m nexora_native.evaluate \\\n  --checkpoint ./artifacts/nexora-free.pt \\\n  --data ./data/held-out-evaluation.jsonl \\\n  --output ./artifacts/nexora-free-evaluation.json\n~~~\n\nThe evaluator reports held-out next-token loss and perplexity with hashes for the checkpoint and evaluation corpus. Perplexity is a language-modeling metric; it does not establish instruction following, reasoning, factuality, or safety. The held-out set must be distinct from training and tokenizer-development data.
+The trainer splits at the document level (rather than randomly splitting one flattened token stream), logs train/validation loss and perplexity, and saves the best validation checkpoint. The checkpoint embeds tokenizer JSON and records corpus hashes, settings, and token counts. Checkpoints, metrics, and corpora are git-ignored. Use a suitable cloud GPU for meaningful training; an Android phone is best used to manage the repository and training job, not to train the full Free prototype.\n\n### 6. Evaluate on a separate held-out corpus\n\nPrepare a separate JSONL evaluation file using the same rights-review and preparation process, but do not use it to train the tokenizer or model. Then run:\n\n~~~bash\npython -m nexora_native.evaluate \\\n  --checkpoint ./artifacts/nexora-free.pt \\\n  --data ./data/held-out-evaluation.jsonl \\\n  --output ./artifacts/nexora-free-evaluation.json\n~~~\n\nThe evaluator reports held-out next-token loss and perplexity with hashes for the checkpoint and evaluation corpus. Perplexity is a language-modeling metric; it does not establish instruction following, reasoning, factuality, or safety. The held-out set must be distinct from training and tokenizer-development data.
 
 ## Model-family plan
 
@@ -77,7 +77,7 @@ These are architecture planning estimates, not measured checkpoint sizes or capa
 
 1. No trained NEXORA model weights or tokenizer artifact are committed.
 2. The BPE tokenizer implementation is ready, but it has not yet been trained on an approved corpus.
-3. The data screening rules are basic heuristics; they cannot guarantee removal of all personal data or establish legal rights.
+3. The data screening rules and Phase 4 aggregate audit are basic safeguards; they cannot guarantee removal of all personal data, establish legal rights, or prove representative language/domain coverage.
 4. The model objective is causal next-token prediction. Instruction tuning, preference optimization, tool use, retrieval, multimodal input, and safety alignment are not implemented. Phase 3 supplies a reproducible training loop and held-out perplexity evaluator, but does not supply a real dataset, trained tokenizer, or trained checkpoint.
 5. The native runtime can load the tokenizer embedded in a newly produced checkpoint, but no runtime deployment or production checkpoint exists.
 6. The Developer Model API is configured for the private native runtime, but remains unavailable until a trained, evaluated checkpoint is deployed. Other chat gateway/specialist inference paths still need a later migration.
