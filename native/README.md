@@ -62,7 +62,7 @@ After a real human review, create a private `approval-record.json`. Replace ever
 
 Generate the two hashes locally, for example with `sha256sum`. The trainer checks that the hashes match the exact corpus and audit report and refuses to start unless the four review confirmations, approval flag, reviewer identity, and timestamp are present. Do not fabricate review details. The automated checks cannot establish legal permission or guarantee that personal data is absent.
 
-## Phase 4: train the NEXORA tokenizer
+## Phase 5: train the NEXORA tokenizer
 
 Only after the corpus has passed review:
 ~~~bash
@@ -74,7 +74,7 @@ python -m nexora_native.train_tokenizer \
 
 This trains ByteLevel BPE from the prepared corpus and writes a tokenizer manifest with tokenizer and corpus SHA-256 fingerprints. The actual vocabulary may be smaller than requested if the corpus is too small. Evaluate multilingual and code coverage before treating it as production-ready.
 
-## Phase 3: train the NEXORA Free base model
+## Phase 6: train the NEXORA Free base model
 
 Training now requires the audit and human approval files:
 ~~~bash
