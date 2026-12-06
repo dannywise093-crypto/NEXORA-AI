@@ -6,6 +6,7 @@ import { runNexoraAgentTeam } from "./agent-orchestrator.js";
 import { runNexoraCore } from "./nexora-core.js";
 import { NexoraBrowserSession } from "./browser-agent.js";
 import { handleNexoraModelApi } from "./nexora-model-api.js";
+import { handleWebIntelligence } from "./web-intelligence.js";
 const MODELS = [
   // Allow enough wall-clock time for real inference before moving to a backup.
   { id: "@cf/meta/llama-3.1-8b-instruct-fast", timeoutMs: 12_000 },
@@ -486,6 +487,12 @@ export default {
         console.error("ATLAS TTS inference failed:", error?.message || "unknown error");
         return json({ error: "ATLAS could not generate speech just now. Please try again." }, 503, { "retry-after": "3" });
       }
+    }
+
+    if (url.pathname === "/api/web-intelligence" || url.pathname === "/api/web-intelligence/status") {
+      if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
+      if (rateLimited(request)) return json({ error: "Too many requests. Please wait and try again." }, 429, { "retry-after": "60" });
+      return handleWebIntelligence(request, env);
     }
 
     const isCopilot = url.pathname === "/api/copilot";
