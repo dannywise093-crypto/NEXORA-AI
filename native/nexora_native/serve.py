@@ -15,7 +15,7 @@ from .tokenizer import ByteTokenizer
 app = FastAPI(title="NEXORA Native Runtime", version="0.1.0")
 _model: NexoraNativeModel | None = None
 _tokenizer = ByteTokenizer()
-_device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+_device = torch.device("cuda" if torch.cuda.is_available() else "mps" if hasattr(torch.backends, "mps") and torch.backends.mps.is_available() else "cpu")
 _model_id = "nexora-free"
 
 
@@ -79,7 +79,7 @@ def chat_completion(payload: ChatRequest, authorization: str | None = Header(def
         raise HTTPException(status_code=400, detail="The latest message must have role 'user'")
 
     prompt = "\n".join(f"{message.role.upper()}: {message.content}" for message in payload.messages) + "\nASSISTANT:"
-    token_ids = torch.tensor([_tokenizer.encode(prompt)], dtype=torch.long, device=_device)
+    token_ids = torch.tensor([[_tokenizer.bos_token_id, *_tokenizer.encode(prompt, add_special_tokens=False)]], dtype=torch.long, device=_device)
     if token_ids.size(1) > _model.config.block_size:
         token_ids = token_ids[:, -_model.config.block_size:]
     prompt_tokens = int(token_ids.size(1))
