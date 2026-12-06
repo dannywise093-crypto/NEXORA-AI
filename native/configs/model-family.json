@@ -1,0 +1,9 @@
+{
+  "tokenizer": {"type":"utf8-byte-baseline","vocab_size":258,"bos_token_id":256,"eos_token_id":257},
+  "tiers": {
+    "free": {"model_id":"nexora-free","status":"prototype","n_layer":8,"n_head":6,"n_embd":384,"block_size":512,"dropout":0.1,"approx_parameters":14000000},
+    "medium": {"model_id":"nexora-medium","status":"planned","n_layer":12,"n_head":12,"n_embd":768,"block_size":1024,"dropout":0.1,"approx_parameters":85000000},
+    "high": {"model_id":"nexora-high","status":"planned","n_layer":20,"n_head":16,"n_embd":1024,"block_size":2048,"dropout":0.1,"approx_parameters":250000000},
+    "max": {"model_id":"nexora-max","status":"planned","n_layer":32,"n_head":24,"n_embd":1536,"block_size":2048,"dropout":0.1,"approx_parameters":900000000}
+  }
+}

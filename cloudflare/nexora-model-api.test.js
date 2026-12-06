@@ -50,27 +50,84 @@ test("model catalogue requires a valid key and returns NEXORA model IDs", async 
   assert.equal(body.data.find((item) => item.id === "nexora-max").enabled, false);
 });
 
-test("free API key invokes only its assigned Workers AI model and returns OpenAI-compatible output", async () => {
-  const keyHash = await hash(apiKey);
+test("free API key invokes only the authenticated NEXORA native runtime", async () => {
   const db = makeDb();
+  const originalFetch = globalThis.fetch;
   let called;
-  const env = {
-    KNOWLEDGE_DB: db,
-    AI: { run: async (model, input) => { called = { model, input }; return { response: "NEXORA API response" }; } },
+  globalThis.fetch = async (url, options) => {
+    called = { url: String(url), options };
+    return new Response(JSON.stringify({
+      model: "nexora-free",
+      choices: [{ message: { role: "assistant", content: "Native NEXORA response" } }],
+      usage: { prompt_tokens: 3, completion_tokens: 4, total_tokens: 7 },
+    }), { status: 200, headers: { "content-type": "application/json" } });
   };
+  try {
+    const env = {
+      KNOWLEDGE_DB: db,
+      NEXORA_MODEL_RUNTIME_URL: "https://native-runtime.nexora.test",
+      NEXORA_MODEL_RUNTIME_TOKEN: "runtime-secret",
+      AI: { run: async () => { throw new Error("External Workers AI must never be called"); } },
+    };
+    const result = await handleNexoraModelApi(request("/v1/chat/completions", {
+      method: "POST",
+      body: { model: "nexora-free", messages: [{ role: "user", content: "Hello NEXORA" }] },
+    }), env, new URL("https://api.nexora.test/v1/chat/completions"));
+    assert.equal(result.status, 200);
+    const body = await result.json();
+    assert.equal(body.object, "chat.completion");
+    assert.equal(body.model, "nexora-free");
+    assert.equal(body.choices[0].message.content, "Native NEXORA response");
+    assert.equal(body.nexora.runtime, "nexora-native");
+    assert.equal(called.url, "https://native-runtime.nexora.test/v1/chat/completions");
+    assert.equal(called.options.headers.authorization, "Bearer runtime-secret");
+    assert.equal(JSON.parse(called.options.body).model, "nexora-free");
+    assert.ok(db.calls.some((call) => call.sql.includes("nexora_api_usage_daily")));
+    assert.ok(db.calls.some((call) => call.sql.includes("UPDATE nexora_api_keys")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("native API returns unavailable without a configured runtime and never falls back to Workers AI", async () => {
+  const db = makeDb();
+  let externalCalls = 0;
   const result = await handleNexoraModelApi(request("/v1/chat/completions", {
     method: "POST",
-    body: { model: "nexora-free", messages: [{ role: "user", content: "Hello NEXORA" }] },
-  }), env, new URL("https://api.nexora.test/v1/chat/completions"));
-  assert.equal(result.status, 200);
-  const body = await result.json();
-  assert.equal(body.object, "chat.completion");
-  assert.equal(body.model, "nexora-free");
-  assert.equal(body.choices[0].message.content, "NEXORA API response");
-  assert.equal(called.model, "@cf/meta/llama-3.1-8b-instruct-fast");
-  assert.equal(called.input.max_tokens, 1024);
-  assert.ok(db.calls.some((call) => call.sql.includes("nexora_api_usage_daily")));
-  assert.ok(db.calls.some((call) => call.sql.includes("UPDATE nexora_api_keys")));
+    body: { model: "nexora-free", messages: [{ role: "user", content: "Hello" }] },
+  }), {
+    KNOWLEDGE_DB: db,
+    AI: { run: async () => { externalCalls += 1; return { response: "must not run" }; } },
+  }, new URL("https://api.nexora.test/v1/chat/completions"));
+  assert.equal(result.status, 503);
+  assert.equal(externalCalls, 0);
+  assert.equal(db.calls.some((call) => call.sql.includes("nexora_api_usage_daily")), false);
+});
+
+test("provider-specific model aliases are rejected by the NEXORA API", async () => {
+  const db = makeDb();
+  const result = await handleNexoraModelApi(request("/v1/chat/completions", {
+    method: "POST",
+    body: { model: "@cf/meta/llama-3.1-8b-instruct-fast", messages: [{ role: "user", content: "Hello" }] },
+  }), {
+    KNOWLEDGE_DB: db,
+    NEXORA_MODEL_RUNTIME_URL: "https://native-runtime.nexora.test",
+    NEXORA_MODEL_RUNTIME_TOKEN: "runtime-secret",
+  }, new URL("https://api.nexora.test/v1/chat/completions"));
+  assert.equal(result.status, 403);
+});
+
+test("native runtime URL must use HTTPS and cannot contain embedded credentials", async () => {
+  const db = makeDb();
+  const result = await handleNexoraModelApi(request("/v1/chat/completions", {
+    method: "POST",
+    body: { model: "nexora-free", messages: [{ role: "user", content: "Hello" }] },
+  }), {
+    KNOWLEDGE_DB: db,
+    NEXORA_MODEL_RUNTIME_URL: "http://native-runtime.nexora.test",
+    NEXORA_MODEL_RUNTIME_TOKEN: "runtime-secret",
+  }, new URL("https://api.nexora.test/v1/chat/completions"));
+  assert.equal(result.status, 503);
 });
 
 test("a free API key cannot request a higher model tier", async () => {
