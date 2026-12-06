@@ -10,7 +10,7 @@ All endpoints require `Authorization: Bearer <ATLAS_GATEWAY_TOKEN>`.
 - `POST /api/web-intelligence` with `{"action":"search","query":"...","includeDomains":[],"excludeDomains":[]}`.
 - `POST /api/web-intelligence` with `{"action":"open","url":"https://example.com"}` or `{"action":"read","url":"..."}`.
 - `POST /api/web-intelligence` with `{"action":"research","topic":"...","queryCount":4,"pagesToRead":3}`.
-- `POST /api/web-intelligence` with `{"action":"citations","sources":[{"title":"...","url":"https://..."}]}`.
+- `POST /api/web-intelligence` with `{"action":"citations","sources":[{"title":"...","url":"https://..."}]}`.\n- `POST /api/web-intelligence` with `{"action":"knowledge_retrieve","query":"climate research","limit":10,"offset":0}` to retrieve archived sources and bounded snippets.\n- `POST /api/web-intelligence` with `{"action":"source_history","url":"https://example.com/article"}` to retrieve a source record, its first-seen/last-seen timestamps, verification status, and stored snippet history.
 
 ## Four engines
 
@@ -44,7 +44,7 @@ The authenticated /api/web-intelligence endpoint exposes operations for these fo
 
 Existing optional search-provider secrets are reused: `TAVILY_API_KEY`, `EXA_API_KEY`, `NIMBLE_API_KEY`, `SERPER_API_KEY`, and `YDC_API_KEY`. Without configured providers, search tries DuckDuckGo's public HTML endpoint. This is provider-independent orchestration, not a claim that NEXORA owns or indexes the global web.
 
-The existing `ATLAS_GATEWAY_TOKEN` and `AI` bindings are reused. No secrets belong in browser code or committed configuration.
+The existing `ATLAS_GATEWAY_TOKEN`, `KNOWLEDGE_DB`, and `AI` bindings are reused. Apply `migrations/0001_knowledge_archive.sql` to the bound D1 database before using Knowledge Engine retrieval/history actions. No secrets belong in browser code or committed configuration.
 
 ## Operational and trust boundaries
 
