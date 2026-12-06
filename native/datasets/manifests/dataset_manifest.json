@@ -1,0 +1,56 @@
+{
+  "format": "nexora-free-dataset-manifest-v1",
+  "model_id": "nexora-free",
+  "phase": 4,
+  "status": "in_progress",
+  "approval_policy": {
+    "fail_closed": true,
+    "required_fields": [
+      "source_id",
+      "source_title",
+      "source_url_or_provenance",
+      "license_id",
+      "license_version_or_date",
+      "training_permission_evidence",
+      "attribution_requirements",
+      "reviewer",
+      "reviewed_at",
+      "decision"
+    ],
+    "allowed_pipeline_license_ids": [
+      "CC0-1.0",
+      "CC-BY-4.0",
+      "PUBLIC-DOMAIN",
+      "EXPLICIT-TRAINING-PERMISSION"
+    ],
+    "note": "An allowed identifier is not proof of permission. Verify the actual source terms and training rights before setting rights_confirmed=true."
+  },
+  "coverage_targets": [
+    "general_language_and_knowledge",
+    "mathematics_and_reasoning",
+    "natural_sciences",
+    "programming_and_software_engineering",
+    "engineering_and_technical_documentation",
+    "research_and_evidence_literacy",
+    "instruction_following",
+    "multilingual_text",
+    "everyday_dialogue",
+    "safety_and_responsible_use"
+  ],
+  "sources": [],
+  "corpus_artifacts": {
+    "raw_jsonl": null,
+    "prepared_jsonl": null,
+    "prepared_sha256": null,
+    "record_count": 0,
+    "token_count": null
+  },
+  "approvals": {
+    "rights_review": "not_started",
+    "privacy_review": "not_started",
+    "quality_review": "not_started",
+    "final_corpus_approval": "not_approved"
+  },
+  "training_authorized": false,
+  "updated_at": "2026-12-06"
+}
