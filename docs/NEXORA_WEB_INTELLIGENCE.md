@@ -12,7 +12,7 @@ All endpoints require `Authorization: Bearer <ATLAS_GATEWAY_TOKEN>`.
 - `POST /api/web-intelligence` with `{"action":"research","topic":"...","queryCount":4,"pagesToRead":3}`.
 - `POST /api/web-intelligence` with `{"action":"citations","sources":[{"title":"...","url":"https://..."}]}`.
 - `POST /api/web-intelligence` with `{"action":"knowledge_retrieve","query":"climate research","limit":10,"offset":0}` to search archived sources and snippets.
-- `POST /api/web-intelligence` with `{"action":"source_history","url":"https://example.com/article"}` to inspect a source record and its observed history.\n- `POST /api/web-intelligence` with `{"action":"knowledge_retrieve","query":"climate research","limit":10,"offset":0}` to retrieve archived sources and bounded snippets.\n- `POST /api/web-intelligence` with `{"action":"source_history","url":"https://example.com/article"}` to retrieve a source record, its first-seen/last-seen timestamps, verification status, and stored snippet history.
+- `POST /api/web-intelligence` with `{"action":"source_history","url":"https://example.com/article"}` to inspect first-seen/last-seen metadata and stored snippets.
 
 ## Four engines
 
