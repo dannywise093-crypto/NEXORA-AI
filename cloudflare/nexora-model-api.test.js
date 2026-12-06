@@ -104,6 +104,32 @@ test("native API returns unavailable without a configured runtime and never fall
   assert.equal(db.calls.some((call) => call.sql.includes("nexora_api_usage_daily")), false);
 });
 
+test("provider-specific model aliases are rejected by the NEXORA API", async () => {
+  const db = makeDb();
+  const result = await handleNexoraModelApi(request("/v1/chat/completions", {
+    method: "POST",
+    body: { model: "@cf/meta/llama-3.1-8b-instruct-fast", messages: [{ role: "user", content: "Hello" }] },
+  }), {
+    KNOWLEDGE_DB: db,
+    NEXORA_MODEL_RUNTIME_URL: "https://native-runtime.nexora.test",
+    NEXORA_MODEL_RUNTIME_TOKEN: "runtime-secret",
+  }, new URL("https://api.nexora.test/v1/chat/completions"));
+  assert.equal(result.status, 403);
+});
+
+test("native runtime URL must use HTTPS and cannot contain embedded credentials", async () => {
+  const db = makeDb();
+  const result = await handleNexoraModelApi(request("/v1/chat/completions", {
+    method: "POST",
+    body: { model: "nexora-free", messages: [{ role: "user", content: "Hello" }] },
+  }), {
+    KNOWLEDGE_DB: db,
+    NEXORA_MODEL_RUNTIME_URL: "http://native-runtime.nexora.test",
+    NEXORA_MODEL_RUNTIME_TOKEN: "runtime-secret",
+  }, new URL("https://api.nexora.test/v1/chat/completions"));
+  assert.equal(result.status, 503);
+});
+
 test("a free API key cannot request a higher model tier", async () => {
   const db = makeDb();
   const result = await handleNexoraModelApi(request("/v1/chat/completions", {
