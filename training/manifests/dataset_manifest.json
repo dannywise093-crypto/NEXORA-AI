@@ -1,0 +1,73 @@
+{
+  "format": "nexora-free-dataset-manifest-v1",
+  "project": "NEXORA AI",
+  "model_tier": "free",
+  "phase": 4,
+  "status": "in_preparation",
+  "training_started": false,
+  "tokenizer_training_started": false,
+  "corpus_artifact": null,
+  "corpus_sha256": null,
+  "policy": {
+    "rights_required": true,
+    "human_approval_required": true,
+    "public_download_does_not_imply_training_rights": true,
+    "accepted_license_identifiers": [
+      "CC0-1.0",
+      "CC-BY-4.0",
+      "PUBLIC-DOMAIN",
+      "EXPLICIT-TRAINING-PERMISSION"
+    ],
+    "exclude_if_license_unclear": true,
+    "exclude_personal_or_sensitive_data": true
+  },
+  "domain_targets": [
+    {
+      "domain": "general_knowledge",
+      "status": "not_started"
+    },
+    {
+      "domain": "mathematics_and_reasoning",
+      "status": "not_started"
+    },
+    {
+      "domain": "natural_sciences",
+      "status": "not_started"
+    },
+    {
+      "domain": "programming_and_software_engineering",
+      "status": "not_started"
+    },
+    {
+      "domain": "engineering_and_technical_documentation",
+      "status": "not_started"
+    },
+    {
+      "domain": "research_and_analysis",
+      "status": "not_started"
+    },
+    {
+      "domain": "instruction_following",
+      "status": "not_started"
+    },
+    {
+      "domain": "multilingual",
+      "status": "not_started"
+    },
+    {
+      "domain": "public_domain_literature_and_history",
+      "status": "not_started"
+    },
+    {
+      "domain": "safety_privacy_and_responsible_use",
+      "status": "not_started"
+    }
+  ],
+  "sources": [],
+  "approvals": [],
+  "notes": [
+    "No dataset source is approved by this starter manifest.",
+    "Add each exact dataset version as a source entry and attach license evidence before approval.",
+    "Do not mark rights_confirmed true based only on public availability or a dataset directory label."
+  ]
+}

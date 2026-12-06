@@ -1,0 +1,76 @@
+{
+  "schema": "nexora-dataset-source-registry-v1",
+  "model_id": "nexora-free",
+  "phase": 4,
+  "policy": "Candidates are research leads only. No source is approved until a human verifies original terms, upstream rights, attribution, privacy, and intended training use.",
+  "sources": [
+    {
+      "source_id": "pleias-us-pd-newspapers",
+      "title": "US Public Domain Newspapers",
+      "url": "https://huggingface.co/datasets/PleIAs/US-PD-Newspapers",
+      "declared_license": "CC0-1.0",
+      "coverage": [
+        "general_language_and_knowledge",
+        "historical_language"
+      ],
+      "status": "pending_human_review",
+      "rights_confirmed": false,
+      "review_required": [
+        "Pin exact revision and archive license evidence",
+        "Verify Library of Congress item-level public-domain status",
+        "Review OCR quality and personal data",
+        "Record attribution and exclusions"
+      ]
+    },
+    {
+      "source_id": "google-research-mbpp",
+      "title": "Mostly Basic Python Problems (MBPP)",
+      "url": "https://huggingface.co/datasets/google-research-datasets/mbpp",
+      "declared_license": "CC-BY-4.0",
+      "coverage": [
+        "programming_and_software_engineering",
+        "instruction_following"
+      ],
+      "status": "pending_human_review",
+      "rights_confirmed": false,
+      "review_required": [
+        "Verify license covers all tasks, solutions, and annotations",
+        "Verify upstream provenance and attribution",
+        "Check third-party code and benchmark contamination"
+      ]
+    },
+    {
+      "source_id": "nvidia-openmathreasoning",
+      "title": "OpenMathReasoning",
+      "url": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
+      "declared_license": "CC-BY-4.0",
+      "coverage": [
+        "mathematics_and_reasoning"
+      ],
+      "status": "hold_provenance_review",
+      "rights_confirmed": false,
+      "review_required": [
+        "Establish rights for AoPS-sourced problems",
+        "Verify license scope for source problems versus generated solutions",
+        "Review attribution, quality, and benchmark contamination"
+      ]
+    },
+    {
+      "source_id": "hplt-hplt2-cleaned",
+      "title": "HPLT 2.0 Cleaned",
+      "url": "https://huggingface.co/datasets/HPLT/HPLT2.0_cleaned",
+      "declared_license": "CC0-1.0",
+      "coverage": [
+        "multilingual_text",
+        "general_language_and_knowledge"
+      ],
+      "status": "hold_superseded_and_provenance_review",
+      "rights_confirmed": false,
+      "review_required": [
+        "Prefer current release over superseded v2",
+        "Establish web-crawl source-level rights",
+        "Review privacy, duplication, and language quality"
+      ]
+    }
+  ]
+}
