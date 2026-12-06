@@ -6,6 +6,8 @@ import torch
 from nexora_native.dataset import prepare
 from nexora_native.model import NexoraConfig, NexoraNativeModel
 from nexora_native.tokenizer import ByteTokenizer, BPETokenizer
+from nexora_native.train import load_documents, split_documents
+from nexora_native.evaluate import score
 
 class ByteTokenizerTests(unittest.TestCase):
     def test_round_trip_unicode(self):
@@ -62,5 +64,26 @@ class NativeModelTests(unittest.TestCase):
         self.assertIsNotNone(loss); self.assertTrue(torch.isfinite(loss).item())
     def test_rejects_invalid_head_dimension(self):
         with self.assertRaises(ValueError): NexoraNativeModel(NexoraConfig(n_embd=31,n_head=2))
+
+
+class PhaseThreeTrainingTests(unittest.TestCase):
+    def test_document_split_keeps_documents_separate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/"docs.jsonl"
+            docs=["A"*80,"B"*80,"C"*80,"D"*80,"E"*80,"F"*80]
+            path.write_text("\n".join(json.dumps({"text":value}) for value in docs),encoding="utf-8")
+            encoded=load_documents(path,ByteTokenizer())
+            train,val=split_documents(encoded,0.2,123)
+            self.assertGreater(train.numel(),0)
+            self.assertGreater(val.numel(),0)
+            self.assertFalse(set(train.tolist()).intersection(set(val.tolist())) - {256,257})
+    def test_held_out_evaluation_reports_finite_metrics(self):
+        config=NexoraConfig(vocab_size=258,block_size=16,n_layer=1,n_head=2,n_embd=16,dropout=0.0)
+        model=NexoraNativeModel(config)
+        tokens=torch.randint(0,258,(75,))
+        result=score(model,tokens,torch.device("cpu"))
+        self.assertGreater(result["scored_tokens"],0)
+        self.assertTrue(torch.isfinite(torch.tensor(result["loss"])).item())
+        self.assertGreaterEqual(result["perplexity"],1.0)
 
 if __name__=="__main__": unittest.main()
