@@ -2,17 +2,15 @@ const MODEL_TIERS = {
   free: {
     id: "nexora-free",
     name: "NEXORA Free",
-    providerModel: "@cf/meta/llama-3.1-8b-instruct-fast",
-    description: "Everyday assistance, explanations, and basic coding.",
-    maxTokens: 1024,
+    description: "The first NEXORA-native model tier. Availability requires a trained NEXORA checkpoint.",
+    maxTokens: 128,
     dailyRequests: 50,
     enabled: true,
   },
   medium: {
     id: "nexora-medium",
     name: "NEXORA Medium",
-    providerModel: "@cf/google/gemma-4-26b-a4b-it",
-    description: "Stronger reasoning, research assistance, and programming.",
+    description: "Planned larger NEXORA-native model for stronger reasoning and programming.",
     maxTokens: 2048,
     dailyRequests: 0,
     enabled: false,
@@ -20,8 +18,7 @@ const MODEL_TIERS = {
   high: {
     id: "nexora-high",
     name: "NEXORA High",
-    providerModel: "@cf/zai-org/glm-4.7-flash",
-    description: "Advanced coding, analysis, and longer technical tasks.",
+    description: "Planned NEXORA-native model for advanced coding and analysis.",
     maxTokens: 4096,
     dailyRequests: 0,
     enabled: false,
@@ -29,8 +26,7 @@ const MODEL_TIERS = {
   max: {
     id: "nexora-max",
     name: "NEXORA Max",
-    providerModel: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-    description: "The highest-capability NEXORA tier for complex reasoning and engineering.",
+    description: "Planned highest-capacity NEXORA-native model tier.",
     maxTokens: 4096,
     dailyRequests: 0,
     enabled: false,
@@ -108,6 +104,19 @@ function openAiModelList() {
   };
 }
 
+function getNativeRuntimeEndpoint(env) {
+  const rawUrl = typeof env.NEXORA_MODEL_RUNTIME_URL === "string" ? env.NEXORA_MODEL_RUNTIME_URL.trim() : "";
+  const token = typeof env.NEXORA_MODEL_RUNTIME_TOKEN === "string" ? env.NEXORA_MODEL_RUNTIME_TOKEN.trim() : "";
+  if (!rawUrl || !token) return null;
+  try {
+    const base = new URL(rawUrl);
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) return null;
+    return { url: new URL("/v1/chat/completions", base).toString(), token };
+  } catch {
+    return null;
+  }
+}
+
 export async function handleNexoraModelApi(request, env, url) {
   if (url.pathname === "/v1/models") {
     if (request.method !== "GET") return response({ error: { message: "Method not allowed." } }, 405, { allow: "GET" });
@@ -128,9 +137,6 @@ export async function handleNexoraModelApi(request, env, url) {
   if (!tier.enabled || TIER_QUOTAS[tierName] <= 0) {
     return response({ error: { message: "This NEXORA model tier is not enabled yet.", type: "model_not_available", tier: tierName } }, 403);
   }
-  if (!env.AI) {
-    return response({ error: { message: "NEXORA inference is not configured.", type: "service_unavailable" } }, 503, { "retry-after": "5" });
-  }
 
   const length = Number(request.headers.get("content-length") || 0);
   if (length > 64 * 1024) return response({ error: { message: "Request body exceeds 64 KB." } }, 413);
@@ -150,12 +156,17 @@ export async function handleNexoraModelApi(request, env, url) {
   if (messages.at(-1).role !== "user") return response({ error: { message: "The latest message must be from the user." } }, 400);
 
   const requestedModel = typeof body.model === "string" ? body.model : tier.id;
-  if (requestedModel !== tier.id && requestedModel !== tier.providerModel) {
-    return response({ error: { message: "Your API key can only use its assigned NEXORA model.", type: "model_access_denied" } }, 403);
+  if (requestedModel !== tier.id) {
+    return response({ error: { message: "Your API key can only use its assigned NEXORA-native model.", type: "model_access_denied" } }, 403);
   }
-  const maxTokens = Number.isInteger(body.max_tokens) ? Math.min(Math.max(body.max_tokens, 1), tier.maxTokens) : tier.maxTokens;
+  const runtime = getNativeRuntimeEndpoint(env);
+  if (!runtime) {
+    return response({ error: { message: "NEXORA native inference is not deployed or configured yet. No external model fallback is permitted.", type: "native_runtime_unavailable" } }, 503, { "retry-after": "60" });
+  }
+
+  const maxTokens = Number.isInteger(body.max_tokens) ? Math.min(Math.max(body.max_tokens, 1), tier.maxTokens) : Math.min(64, tier.maxTokens);
   const temperature = typeof body.temperature === "number" && Number.isFinite(body.temperature)
-    ? Math.min(Math.max(body.temperature, 0), 2) : 0.4;
+    ? Math.min(Math.max(body.temperature, 0.01), 2) : 0.8;
   const estimatedTokens = estimateTokens(messages);
   const usageDate = new Date().toISOString().slice(0, 10);
   const quota = TIER_QUOTAS[tierName];
@@ -168,14 +179,25 @@ export async function handleNexoraModelApi(request, env, url) {
       return response({ error: { message: "Your daily NEXORA API request allowance has been reached.", type: "rate_limit_error" } }, 429, { "retry-after": "3600" });
     }
 
-    const result = await env.AI.run(tier.providerModel, { messages, max_tokens: maxTokens, temperature });
-    const answer = typeof result?.response === "string"
-      ? result.response
-      : typeof result?.choices?.[0]?.message?.content === "string"
-        ? result.choices[0].message.content
-        : "";
-    if (!answer.trim()) {
-      return response({ error: { message: "NEXORA inference returned an empty response. Please retry.", type: "inference_error" } }, 502);
+    const runtimeResponse = await fetch(runtime.url, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + runtime.token,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ model: tier.id, messages, max_tokens: maxTokens, temperature }),
+      signal: AbortSignal.timeout(45_000),
+    });
+    if (!runtimeResponse.ok) {
+      console.error("NEXORA native runtime returned status", runtimeResponse.status);
+      return response({ error: { message: "NEXORA native runtime could not complete this request.", type: "native_inference_error" } }, 503, { "retry-after": "10" });
+    }
+    const result = await runtimeResponse.json();
+    const answer = typeof result?.choices?.[0]?.message?.content === "string"
+      ? result.choices[0].message.content.trim()
+      : "";
+    if (!answer) {
+      return response({ error: { message: "NEXORA native runtime returned an empty completion.", type: "native_inference_error" } }, 502);
     }
     await env.KNOWLEDGE_DB.prepare(
       "UPDATE nexora_api_keys SET last_used_at = ? WHERE id = ?"
@@ -186,12 +208,16 @@ export async function handleNexoraModelApi(request, env, url) {
       object: "chat.completion",
       created: Math.floor(Date.now() / 1000),
       model: tier.id,
-      choices: [{ index: 0, message: { role: "assistant", content: answer.trim() }, finish_reason: "stop" }],
-      usage: { prompt_tokens: estimatedTokens, completion_tokens: Math.ceil(answer.length / 4), total_tokens: estimatedTokens + Math.ceil(answer.length / 4) },
-      nexora: { tier: tierName, provider_model: tier.providerModel, requests_remaining_today: Math.max(0, quota - usage.request_count) },
+      choices: [{ index: 0, message: { role: "assistant", content: answer }, finish_reason: "stop" }],
+      usage: {
+        prompt_tokens: Number.isInteger(result?.usage?.prompt_tokens) ? result.usage.prompt_tokens : estimatedTokens,
+        completion_tokens: Number.isInteger(result?.usage?.completion_tokens) ? result.usage.completion_tokens : Math.ceil(answer.length / 4),
+        total_tokens: Number.isInteger(result?.usage?.total_tokens) ? result.usage.total_tokens : estimatedTokens + Math.ceil(answer.length / 4),
+      },
+      nexora: { tier: tierName, runtime: "nexora-native", requests_remaining_today: Math.max(0, quota - usage.request_count) },
     });
   } catch (error) {
-    console.error("NEXORA developer API inference failed", String(error?.message || "unknown").slice(0, 160));
-    return response({ error: { message: "NEXORA could not complete this inference request. Please retry.", type: "inference_error" } }, 503, { "retry-after": "5" });
+    console.error("NEXORA native API inference failed", String(error?.message || "unknown").slice(0, 160));
+    return response({ error: { message: "NEXORA native inference is temporarily unavailable. No external model fallback was attempted.", type: "native_inference_error" } }, 503, { "retry-after": "5" });
   }
 }
