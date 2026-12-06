@@ -1,102 +1,91 @@
 # NEXORA Native Model Foundation
 
-This directory contains the first from-scratch model research implementation for NEXORA. It is separate from the production Worker gateway until a trained checkpoint has passed evaluation.
+This directory contains NEXORA's from-scratch language-model research implementation and Phase 2 data/tokenizer pipeline. It remains separate from production chat until a trained checkpoint has passed evaluation.
 
-## Included
+## Phase 2: prepare data and train the tokenizer
 
-- A small decoder-only Transformer language-model prototype implemented in PyTorch.
-- A deterministic UTF-8 byte tokenizer with 258 IDs: 256 byte values plus BOS and EOS.
-- A training loop that initializes weights randomly and trains on a user-supplied JSONL corpus.
-- A private FastAPI inference service that loads a locally produced NEXORA checkpoint.
-- An authenticated, non-streaming chat-completion endpoint.
+### 1. Create a source JSONL file
 
-The prototype does not use pretrained third-party model weights or hosted model inference APIs.
+Each line must be a JSON object with:
+- `text`: the training text.
+- `source_id`: stable identifier for the source.
+- `license`: one of `CC0-1.0`, `CC-BY-4.0`, `PUBLIC-DOMAIN`, or `EXPLICIT-TRAINING-PERMISSION`.
+- `rights_confirmed`: boolean `true`, confirming that NEXORA has checked the license and has permission to use this material for model training.
+- Optional `source_url` and `attribution` fields.
 
-## Current limitations
-
-1. No trained NEXORA weights are included. The model starts with random weights and will not provide useful assistant answers until trained.
-2. The byte tokenizer is a research baseline, not a production BPE or SentencePiece tokenizer. It is inefficient for natural language.
-3. The training objective is causal next-token prediction. Instruction tuning, preference optimization, tool use, retrieval, multimodal input, and safety alignment are not implemented.
-4. The developer API is wired to call this private FastAPI runtime, but the runtime is not yet deployed or configured. API chat requests intentionally return 503 until a real checkpoint is trained, evaluated, and loaded.
-5. The four product tiers are capacity targets, not capability or quality guarantees.
-
-## Model-family plan
-
-The model-family configuration defines a small Free prototype and future scale targets. Medium, High, and Max remain planned until their own checkpoints, compute budgets, and evaluations exist.
-
-| Tier | Prototype/target parameters | Status |
-|---|---:|---|
-| Free | about 14 million | Training prototype |
-| Medium | about 85 million | Planned |
-| High | about 250 million | Planned |
-| Max | about 900 million | Planned |
-
-These estimates are architecture planning values, not measured checkpoint sizes or performance claims.
-
-## Training corpus
-
-Create a local training.jsonl file. Each line must be a JSON object with a non-empty text field:
-
+Example (use only text you created or are authorized to use):
 ~~~json
-{"text":"An API is a documented interface that allows software systems to communicate."}
-{"text":"A transformer language model predicts the next token from the preceding context."}
+{"text":"A transformer language model predicts the next token from its preceding context. This is an original example sentence for the data pipeline.","source_id":"nexora-original-example-001","license":"EXPLICIT-TRAINING-PERMISSION","rights_confirmed":true,"attribution":"NEXORA original"}
 ~~~
 
-Use only material NEXORA is authorized to train on: original writing, public-domain works, or datasets whose licenses explicitly permit model training. Keep private, personal, confidential, and credential-bearing data out of the corpus. Do not commit corpora or trained checkpoints to this repository.
+A license label is not proof of ownership or permission. A human reviewer must verify the actual source terms and attribution obligations. Do not use scraped books, private conversations, confidential files, credentials, personal data, or material whose terms do not clearly permit model training.
 
-## Train the Free prototype
-
-Requirements: Python 3.11 or newer and a PyTorch-compatible CPU or GPU.
+### 2. Prepare and audit the corpus
 
 ~~~bash
 cd native
 python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
-python -m nexora_native.train --data ./training.jsonl --config ./configs/model-family.json --tier free --steps 2000 --output ./artifacts/nexora-free.pt
+python -m nexora_native.dataset \
+  --input ./raw-training.jsonl \
+  --output ./data/prepared-training.jsonl \
+  --manifest ./data/corpus-manifest.json
 ~~~
 
-On Windows, activate the environment with .venv/Scripts/activate.
+The pipeline fails closed for unknown rights, requires a source identifier and explicit rights confirmation, removes normalized exact duplicates, applies length bounds, and screens for common personal-data/credential patterns. Rejected text is not written to the report. Automated screening is imperfect and is not a substitute for human review. Keep all corpora and manifests local/private unless you have permission to publish them.
 
-The first run is a pipeline smoke test, not a production training run. Training time depends on hardware and corpus size. The script reports training and validation loss and saves a checkpoint with its configuration and training metadata.
-
-## Run the private inference prototype
-
-After training:
+### 3. Train the BPE tokenizer
 
 ~~~bash
-export NEXORA_FREE_CHECKPOINT=./artifacts/nexora-free.pt
-export NEXORA_RUNTIME_TOKEN='replace-with-a-long-random-secret'
-uvicorn nexora_native.serve:app --host 127.0.0.1 --port 8090
+python -m nexora_native.train_tokenizer \
+  --data ./data/prepared-training.jsonl \
+  --output ./artifacts/tokenizer.json \
+  --vocab-size 16000
 ~~~
 
-Health check:
+This trains a ByteLevel BPE tokenizer using only the prepared corpus and writes a tokenizer manifest containing its SHA-256 fingerprint and the corpus fingerprint. The actual vocabulary size may be lower than requested if the corpus is too small. A production tokenizer needs a sufficiently large, diverse, reviewed corpus and multilingual/code coverage evaluation.
+
+### 4. Train the Free model
 
 ~~~bash
-curl http://127.0.0.1:8090/health
+python -m nexora_native.train \
+  --data ./data/prepared-training.jsonl \
+  --corpus-manifest ./data/corpus-manifest.json \
+  --tokenizer-type bpe-bytelevel \
+  --tokenizer-file ./artifacts/tokenizer.json \
+  --config ./configs/model-family.json \
+  --tier free \
+  --steps 2000 \
+  --output ./artifacts/nexora-free.pt
 ~~~
 
-Chat request:
+The checkpoint embeds the tokenizer JSON and records the corpus hash, optional corpus manifest, seed, device, training settings, token counts, and parameter count. Checkpoints and corpora are git-ignored. Use a suitable cloud GPU for meaningful training; an Android phone is best used to manage the repository and training job, not to train the full Free prototype.
 
-~~~bash
-curl http://127.0.0.1:8090/v1/chat/completions \
-  -H "Authorization: Bearer $NEXORA_RUNTIME_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"model":"nexora-free","messages":[{"role":"user","content":"Explain an API."}],"max_tokens":64}'
-~~~
+## Model-family plan
 
-This uses a simple role-text prompt template. The model is not instruction-tuned; output quality is not expected to be useful until it has been trained, instruction-tuned, and evaluated.
+| Tier | Approximate architecture target | Status |
+|---|---:|---|
+| Free | 14M parameters | Training prototype |
+| Medium | 85M parameters | Planned |
+| High | 250M parameters | Planned |
+| Max | 900M parameters | Planned |
+
+These are architecture planning estimates, not measured checkpoint sizes or capability guarantees. Higher tiers remain disabled until independently trained and evaluated.
+
+## Current limitations
+
+1. No trained NEXORA model weights or tokenizer artifact are committed.
+2. The BPE tokenizer implementation is ready, but it has not yet been trained on an approved corpus.
+3. The data screening rules are basic heuristics; they cannot guarantee removal of all personal data or establish legal rights.
+4. The model objective is causal next-token prediction. Instruction tuning, preference optimization, tool use, retrieval, multimodal input, and safety alignment are not implemented.
+5. The native runtime can load the tokenizer embedded in a newly produced checkpoint, but no runtime deployment or production checkpoint exists.
+6. The Developer Model API is configured for the private native runtime, but remains unavailable until a trained, evaluated checkpoint is deployed. Other chat gateway/specialist inference paths still need a later migration.
 
 ## Tests
 
 ~~~bash
-python -m unittest discover -s tests -v
+PYTHONPATH=. python -m unittest discover -s tests -v
 ~~~
 
-## Engineering gates
-
-1. Establish a licensed, documented training corpus and data-filtering pipeline.
-2. Train the Free prototype on suitable GPU hardware; record hardware, dataset version, seed, and metrics.
-3. Replace the byte baseline with a trained subword tokenizer.
-4. Evaluate held-out perplexity, factuality, coding, reasoning, safety, memorization, and prompt-injection resistance.
-5. Only after evaluation, deploy the native runtime behind a private service URL and route the NEXORA API to that service. Keep higher tiers disabled until their own artifacts and evaluations exist.
+The CI workflow compiles the package and tests tokenizer round-trips, data-rights filtering, deduplication, sensitive-data screening, and model forward/loss behavior.
