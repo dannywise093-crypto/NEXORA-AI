@@ -202,8 +202,7 @@ function boundedPage(value, fallback, maximum) {
 export async function retrieveKnowledge(database, query = "", options = {}) {
   if (!database) return { status:"disabled", sources:[], total:0 };
   const term = clean(query, 180).toLowerCase();
-  const pattern = term ? "%" + term.replace(/[\\%_]/g, "\\// 5. INTELLIGENCE API
-") + "%" : "";
+  const pattern = term ? "%" + term + "%" : "";
   const limit = boundedPage(options.limit, 10, 50);
   const offset = Math.max(0, Math.min(10000, Number.isInteger(Number(options.offset)) ? Number(options.offset) : 0));
   const result = await database.prepare(
