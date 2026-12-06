@@ -2,90 +2,111 @@
   "schema": "nexora-dataset-source-registry-v1",
   "model_id": "nexora-free",
   "phase": 4,
-  "policy": "Candidates are research leads only. No source is approved for training until a human verifies the original source terms, dataset card, upstream content rights, attribution, privacy, and intended training use.",
+  "policy": "Research metadata is not legal clearance. No candidate may be ingested until a human verifies the exact revision, original source terms, upstream rights, attribution, privacy, quality, and intended training use.",
+  "reviewed_at": "2026-12-06",
   "sources": [
     {
       "source_id": "pleias-us-pd-newspapers",
       "title": "US Public Domain Newspapers",
       "url": "https://huggingface.co/datasets/PleIAs/US-PD-Newspapers",
-      "host": "PleIAs / Hugging Face",
+      "pinned_revision": "39dc0a2a0113609fdcc2f865a25a6d8bafd1f5e6",
+      "last_modified": "2024-03-22T15:06:48Z",
       "declared_license": "CC0-1.0",
       "coverage": [
         "general_language_and_knowledge",
         "historical_language"
       ],
-      "observed_card_claim": "Dataset card describes an aggregation of digitized Library of Congress Chronicling America newspaper archives and states the materials are public domain.",
-      "status": "pending_human_review",
+      "card_findings": "The dataset card describes Library of Congress Chronicling America OCR dumps, claims the materials are public domain and says the corpus may be used for model training. It also quotes the Library of Congress warning that users must determine item-level rights and restrictions themselves.",
+      "limitations": [
+        "OCR quality and historical language distribution may be poor fit for modern conversational text.",
+        "LOC does not claim to own all collection rights; item-level status must be checked."
+      ],
+      "status": "pending_item_level_rights_privacy_and_quality_review",
       "rights_confirmed": false,
       "review_required": [
-        "Verify the exact dataset revision and CC0 declaration",
-        "Verify underlying Library of Congress collection and item-level public-domain status",
-        "Check OCR quality, personal data, and unsuitable material",
-        "Record attribution expectations and source snapshot"
-      ],
-      "note": "Potentially useful English historical text, but old newspaper language is not a substitute for modern conversational coverage."
+        "Verify a bounded sample's item-level publication dates and public-domain status in intended jurisdictions",
+        "Check embedded third-party material and privacy",
+        "Measure OCR quality, duplication, and modern-language suitability",
+        "Document source attribution and exact downloaded subset"
+      ]
     },
     {
       "source_id": "google-research-mbpp",
       "title": "Mostly Basic Python Problems (MBPP)",
       "url": "https://huggingface.co/datasets/google-research-datasets/mbpp",
-      "host": "Google Research datasets / Hugging Face",
+      "pinned_revision": "4bb6404fdc6cacfda99d4ac4205087b89d32030c",
+      "last_modified": "2024-01-04T14:26:37Z",
       "declared_license": "CC-BY-4.0",
       "coverage": [
         "programming_and_software_engineering",
         "instruction_following"
       ],
-      "observed_card_claim": "Dataset card describes roughly one thousand crowdsourced Python tasks with solutions and tests.",
-      "status": "pending_human_review",
+      "card_findings": "Google Research dataset card says the tasks were manually created through an internal crowdsourcing effort; the card declares CC-BY-4.0 and provides a citation. The full configuration includes separate train, validation, test, and prompt splits; the test split must remain held out if this source is approved.",
+      "limitations": [
+        "Small benchmark dataset, not a general programming corpus.",
+        "Do not train on evaluation/test/prompt splits; retain an untouched test set for evaluation."
+      ],
+      "status": "pending_attribution_provenance_and_benchmark_review",
       "rights_confirmed": false,
       "review_required": [
-        "Verify CC-BY-4.0 applies to all included tasks, solutions, and annotations",
-        "Verify required attribution and notices",
-        "Check upstream provenance and any third-party code or content",
-        "Review benchmark contamination policy before training"
-      ],
-      "note": "Small programming candidate; retain a separate untouched evaluation split if approved."
+        "Verify CC-BY-4.0 license text and required attribution/notice handling",
+        "Verify exact split mapping and use training split only",
+        "Check upstream source and any embedded third-party code",
+        "Record benchmark contamination controls and preserve test split"
+      ]
     },
     {
       "source_id": "nvidia-openmathreasoning",
       "title": "OpenMathReasoning",
       "url": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
-      "host": "NVIDIA / Hugging Face",
+      "pinned_revision": "d3d08664755704f422af97d43a7ff0ded4bd95df",
+      "last_modified": "2025-05-27T18:43:44Z",
       "declared_license": "CC-BY-4.0",
       "coverage": [
         "mathematics_and_reasoning"
       ],
-      "observed_card_claim": "Dataset card describes math problems sourced from AoPS forums and generated/selected solution traces.",
-      "status": "hold_provenance_review",
+      "card_findings": "NVIDIA's card declares CC-BY-4.0 and says the data may be used to train and evaluate. It also states that 306K problems are sourced from AoPS forums, with generated solutions, plus additional AoPS-sourced problems.",
+      "limitations": [
+        "Large release (approximately 49.5 GB); not an appropriate first ingestion without a bounded subset and resource plan.",
+        "Upstream forum problem rights and the scope of rights for source problems versus generated solutions need review."
+      ],
+      "status": "hold_upstream_provenance_and_scope_review",
       "rights_confirmed": false,
       "review_required": [
-        "Establish rights for the underlying AoPS forum problems",
-        "Verify license scope for source problems versus generated solutions",
-        "Verify attribution and redistribution conditions",
-        "Review solution quality and benchmark contamination"
-      ],
-      "note": "Do not ingest unless upstream problem rights and license scope are explicitly established."
+        "Obtain evidence that the license covers underlying AoPS problem statements as well as generated fields",
+        "Verify attribution obligations and redistribution conditions",
+        "Select a bounded subset only after rights review",
+        "Preserve benchmark contamination controls"
+      ]
     },
     {
       "source_id": "hplt-hplt2-cleaned",
       "title": "HPLT 2.0 Cleaned",
       "url": "https://huggingface.co/datasets/HPLT/HPLT2.0_cleaned",
-      "host": "HPLT / Hugging Face",
+      "pinned_revision": "d1324a5283f762ee62c2a5c81de08fc6450ea540",
+      "last_modified": "2026-06-11T09:20:44Z",
       "declared_license": "CC0-1.0",
       "coverage": [
         "multilingual_text",
         "general_language_and_knowledge"
       ],
-      "status": "hold_superseded_and_provenance_review",
-      "rights_confirmed": false,
-      "observed_card_claim": "Dataset card says this is web-crawled material, mostly from Internet Archive with additions from Common Crawl, and explicitly recommends the newer HPLT 3.0 release.",
-      "review_required": [
-        "Prefer reviewing the current release rather than superseded v2",
-        "Establish source-level rights and crawl provenance",
-        "Check privacy, duplication, quality, and language balance",
-        "Verify exact license scope and terms"
+      "card_findings": "The card states HPLT 2.0 is superseded by HPLT 3.0, and explicitly says the project does not own the underlying text; CC0 applies to the packaging of the dataset, not the text itself. The corpus is web-crawled, mostly from Internet Archive with additions from Common Crawl.",
+      "limitations": [
+        "CC0 packaging does not establish rights to the included web text.",
+        "The card places responsibility on users to comply with applicable legal frameworks."
       ],
-      "note": "Not selected. A CC0 repository tag alone is not sufficient evidence that every upstream item is cleared."
+      "status": "exclude_pending_item_level_rights_review",
+      "rights_confirmed": false,
+      "review_required": [
+        "Do not ingest based on the CC0 repository tag alone",
+        "Would require source-level rights and privacy review for each selected subset",
+        "Prefer not to pursue this superseded release"
+      ]
     }
-  ]
+  ],
+  "gate": {
+    "approved_sources": 0,
+    "raw_records_ingested": 0,
+    "training_authorized": false
+  }
 }
