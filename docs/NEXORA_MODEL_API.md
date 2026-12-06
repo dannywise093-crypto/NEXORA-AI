@@ -1,17 +1,17 @@
 # NEXORA Model API
 
-This is the first implementation slice of NEXORA's own developer-facing, OpenAI-compatible API. It routes requests to NEXORA-branded model IDs while keeping the inference model mapping on the server.
+The NEXORA developer API exposes NEXORA-owned model IDs and routes inference only to the private NEXORA native runtime. It does not fall back to NVIDIA, OpenRouter, Workers AI, or another hosted model provider.
 
 ## Model catalogue
 
-| Public model ID | Tier | Current inference mapping | Availability |
+| Public model ID | Tier | Native artifact status | Availability |
 |---|---|---|---|
-| `nexora-free` | Free | `@cf/meta/llama-3.1-8b-instruct-fast` | Enabled; 50 requests per API key per UTC day |
-| `nexora-medium` | Medium | `@cf/google/gemma-4-26b-a4b-it` | Reserved; disabled pending entitlement and evaluation |
-| `nexora-high` | High | `@cf/zai-org/glm-4.7-flash` | Reserved; disabled pending entitlement and evaluation |
-| `nexora-max` | Max | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | Reserved; disabled pending entitlement and evaluation |
+| `nexora-free` | Free | Small from-scratch prototype architecture defined; trained checkpoint not yet supplied | API route is wired, but returns 503 until the private runtime and checkpoint are deployed |
+| `nexora-medium` | Medium | Planned larger native architecture | Disabled |
+| `nexora-high` | High | Planned larger native architecture | Disabled |
+| `nexora-max` | Max | Planned largest native architecture | Disabled |
 
-These are NEXORA product tiers, not claims of parity with Gemini, Grok, Claude, or ChatGPT. The current mappings are hosted inference models; NEXORA owns the public API contract, tier policy, routing, and developer experience, but does not yet own or train the underlying model weights.
+The native model implementation and training pipeline are in [native/README.md](../native/README.md). Architecture sizes are research targets, not performance or capability guarantees. NEXORA does not yet have trained model weights.
 
 ## Endpoints
 
@@ -20,39 +20,52 @@ These are NEXORA product tiers, not claims of parity with Gemini, Grok, Claude, 
 
 Example request:
 
-```http
+~~~http
 POST /v1/chat/completions
 Authorization: Bearer nx_free_<your-secret>
 Content-Type: application/json
-```
+~~~
 
-```json
+~~~json
 {
   "model": "nexora-free",
   "messages": [
     { "role": "user", "content": "Explain what an API is." }
   ],
-  "max_tokens": 800
+  "max_tokens": 64
 }
-```
+~~~
 
-The API key's database tier determines the allowed model. A caller cannot upgrade their tier by changing the request's `model` field. The server caps output tokens and enforces a daily request allowance. API keys are looked up by SHA-256 digest; raw keys are never stored.
+The API key's database tier determines the allowed model. A caller cannot upgrade a tier by changing the request's model field. API keys are looked up by SHA-256 digest; raw keys are never stored.
+
+## Private runtime configuration
+
+The Cloudflare Worker requires two server-side values:
+
+- `NEXORA_MODEL_RUNTIME_URL` — HTTPS base URL of the private NEXORA-native runtime.
+- `NEXORA_MODEL_RUNTIME_TOKEN` — bearer token shared with that runtime.
+
+The Worker sends only the assigned NEXORA model ID, validated messages, output limit, and temperature to the private runtime. The runtime must load a NEXORA-produced checkpoint. The Worker deliberately makes no external-provider fallback if the runtime is absent or fails.
+
+Until a trained checkpoint is available and the private runtime is deployed, chat-completion requests return a clear 503 response. This is intentional; the API must not disguise a third-party model as NEXORA.
 
 ## Deployment prerequisites
 
-1. Apply D1 migrations in order to the database bound as `KNOWLEDGE_DB`. This includes `0002_nexora_developer_identity.sql` (developer identity and API-key tables) and `0003_nexora_api_usage.sql` (daily usage ledger).
-2. Confirm the deployed Worker has the `AI` binding and that the D1 binding points to the intended database.
-3. Provision API keys only through the authenticated developer-account/key-creation flow. That account/key-creation flow is not part of this first API runtime slice yet.
-4. Deploy the Worker and Pages Functions together, then test with a newly issued Free key.
-
-Do not insert raw API keys into source code, commit them, or expose them in browser bundles.
+1. Apply D1 migrations in order to the database bound as `KNOWLEDGE_DB`, including the developer identity and daily usage migrations.
+2. Train and evaluate a NEXORA-native checkpoint using the pipeline in `native/`.
+3. Deploy the private runtime with the checkpoint and a strong runtime bearer token.
+4. Set `NEXORA_MODEL_RUNTIME_URL` and `NEXORA_MODEL_RUNTIME_TOKEN` as private Worker configuration/secrets.
+5. Verify the runtime health endpoint and test the developer API with a valid Free key.
+6. Keep Medium, High, and Max disabled until each has its own trained artifact, evaluation report, and compute budget.
 
 ## Not implemented yet
 
-- Developer registration, email verification, Google OAuth callback, sessions, and account recovery.
-- Secure one-time API key creation/revocation dashboard.
-- Medium, High, and Max entitlements, billing, and quotas.
-- Streaming responses, embeddings, tool calling, and model evaluation/benchmarking.
-- NEXORA-owned model weights or model training/fine-tuning.
+- A production-grade subword tokenizer.
+- A sufficiently large, curated, licensed training corpus.
+- Instruction tuning and preference optimization.
+- Comprehensive factuality, coding, reasoning, safety, and memorization evaluations.
+- Production GPU serving, autoscaling, observability, and model artifact release management.
+- Developer registration, email verification, OAuth callback, sessions, account recovery, and a secure API-key dashboard.
+- Streaming responses, embeddings, tool calling, billing, and higher-tier entitlements.
 
-Until entitlement checks and evaluations are complete, only the Free model is enabled. Higher tiers are deliberately blocked even though their public IDs and server-side model mappings are registered.
+The native prototype is an initial research and engineering foundation, not a production-quality assistant model.
