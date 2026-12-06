@@ -11,6 +11,7 @@ from torch import Tensor
 
 from .model import NexoraConfig, NexoraNativeModel, config_to_dict
 from .tokenizer import load_tokenizer
+from .audit_corpus import validate_approval
 
 
 def load_tier_config(config_path: Path, tier: str, tokenizer):
@@ -88,6 +89,8 @@ def main():
     parser.add_argument("--tokenizer-type",choices=("bpe-bytelevel","utf8-byte-baseline"),default="bpe-bytelevel")
     parser.add_argument("--tokenizer-file",type=Path,default=Path("artifacts/tokenizer.json"))
     parser.add_argument("--corpus-manifest",type=Path,default=None)
+    parser.add_argument("--audit-report",type=Path,required=True,help="Aggregate corpus audit JSON")
+    parser.add_argument("--approval-record",type=Path,required=True,help="Human-reviewed corpus approval JSON")
     parser.add_argument("--steps",type=int,default=5000)
     parser.add_argument("--batch-size",type=int,default=8)
     parser.add_argument("--learning-rate",type=float,default=3e-4)
@@ -107,6 +110,7 @@ def main():
     device=torch.device("cuda" if torch.cuda.is_available() else "mps" if hasattr(torch.backends,"mps") and torch.backends.mps.is_available() else "cpu")
     tokenizer=load_tokenizer(args.tokenizer_type,args.tokenizer_file if args.tokenizer_type=="bpe-bytelevel" else None)
     config=load_tier_config(args.config,args.tier,tokenizer)
+    approval=validate_approval(args.data,args.audit_report,args.approval_record)
     documents=load_documents(args.data,tokenizer)
     train_data,val_data=split_documents(documents,args.validation_fraction,args.seed)
     if train_data.numel()<=config.block_size+1 or val_data.numel()<=config.block_size+1:
@@ -144,7 +148,7 @@ def main():
                     checkpoint={"format":"nexora-native-checkpoint-v1","tier":"free","model_id":"nexora-free",
                         "config":config_to_dict(config),"model_state_dict":model.cpu().state_dict(),
                         "tokenizer":{"type":args.tokenizer_type,"json":tokenizer_json,"sha256":tokenizer_sha},
-                        "data":{"corpus_sha256":corpus_sha,"corpus_manifest":manifest,
+                        "data":{"corpus_sha256":corpus_sha,"corpus_manifest":manifest,"audit_report_sha256":hashlib.sha256(args.audit_report.read_bytes()).hexdigest(),"human_approval":approval,
                             "document_count":len(documents),"validation_fraction":args.validation_fraction},
                         "training":{"step":step,"target_steps":args.steps,"seed":args.seed,"learning_rate":args.learning_rate,
                             "batch_size":args.batch_size,"device":str(device),"train_tokens":int(train_data.numel()),
