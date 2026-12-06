@@ -183,7 +183,7 @@ export async function deepResearch(topic, env, options = {}) {
   return {status:sources.length?"ok":"unavailable",topic:clean(topic,MAX_QUERY),queries:queryResults,sources,pagesRead:evidence.length,evidence,verification,checkedAt:new Date().toISOString()};
 }
 
-// 4. CITATION ENGINE
+// Citation Generator — a Research Engine submodule
 export function retrieveSources(research) {
   return uniqueSources(research?.sources||[],[],[]).map((source,index)=>({...source,sourceNumber:index+1}));
 }
@@ -194,7 +194,7 @@ export function attributeSources(sources) {
   return (sources||[]).map((s,i)=>({marker:"["+(i+1)+"]",title:s.title,url:s.url,domain:domainOf(s.url),provider:s.provider||"unknown"}));
 }
 
-// 5. KNOWLEDGE ENGINE — bounded retrieval over the existing D1 archive.
+// 4. KNOWLEDGE ENGINE — bounded retrieval over the existing D1 archive.
 function boundedPage(value, fallback, maximum) {
   const number = Number(value);
   return Number.isInteger(number) && number > 0 ? Math.min(number, maximum) : fallback;
@@ -239,7 +239,7 @@ export async function getSourceHistory(database, value) {
   return { status:"ok", source:result, chunks:chunks.results || [] };
 }
 
-// 5. INTELLIGENCE API
+// AUTHENTICATED API SURFACE — not a fifth engine
 function constantTimeEqual(a,b) {
   if (typeof a!=="string" || typeof b!=="string" || !a || !b) return false;
   let diff=a.length^b.length; const n=Math.max(a.length,b.length);
