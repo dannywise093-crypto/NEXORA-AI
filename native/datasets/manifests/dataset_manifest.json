@@ -37,7 +37,60 @@
     "everyday_dialogue",
     "safety_and_responsible_use"
   ],
-  "sources": [],
+  "sources": [
+    {
+      "source_id": "pleias-us-pd-newspapers",
+      "source_title": "US Public Domain Newspapers",
+      "source_url_or_provenance": "https://huggingface.co/datasets/PleIAs/US-PD-Newspapers",
+      "license_id": "CC0-1.0",
+      "license_version_or_date": "Dataset card/revision must be pinned during review",
+      "training_permission_evidence": "Dataset card declares CC0-1.0 and describes Library of Congress Chronicling America public-domain newspaper material; item-level status still requires human verification.",
+      "attribution_requirements": "Pending source review",
+      "reviewer": null,
+      "reviewed_at": null,
+      "decision": "pending_human_review",
+      "rights_confirmed": false
+    },
+    {
+      "source_id": "google-research-mbpp",
+      "source_title": "Mostly Basic Python Problems (MBPP)",
+      "source_url_or_provenance": "https://huggingface.co/datasets/google-research-datasets/mbpp",
+      "license_id": "CC-BY-4.0",
+      "license_version_or_date": "Dataset card/revision must be pinned during review",
+      "training_permission_evidence": "Dataset card declares CC-BY-4.0; scope over task text, solutions, annotations, and upstream material must be verified.",
+      "attribution_requirements": "CC-BY attribution obligations to be confirmed from exact source terms",
+      "reviewer": null,
+      "reviewed_at": null,
+      "decision": "pending_human_review",
+      "rights_confirmed": false
+    },
+    {
+      "source_id": "nvidia-openmathreasoning",
+      "source_title": "OpenMathReasoning",
+      "source_url_or_provenance": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
+      "license_id": "CC-BY-4.0",
+      "license_version_or_date": "Dataset card/revision must be pinned during review",
+      "training_permission_evidence": "Dataset card declares CC-BY-4.0 but says mathematical problems originate from AoPS forums; upstream rights and license scope are unresolved.",
+      "attribution_requirements": "Pending upstream and license-scope review",
+      "reviewer": null,
+      "reviewed_at": null,
+      "decision": "hold_provenance_review",
+      "rights_confirmed": false
+    },
+    {
+      "source_id": "hplt-hplt2-cleaned",
+      "source_title": "HPLT 2.0 Cleaned",
+      "source_url_or_provenance": "https://huggingface.co/datasets/HPLT/HPLT2.0_cleaned",
+      "license_id": "CC0-1.0",
+      "license_version_or_date": "Dataset card/revision must be pinned during review",
+      "training_permission_evidence": "Dataset card declares CC0-1.0 but describes web-crawled sources and recommends the superseding HPLT 3.0 release; source-level rights remain unresolved.",
+      "attribution_requirements": "Pending source review",
+      "reviewer": null,
+      "reviewed_at": null,
+      "decision": "hold_superseded_and_provenance_review",
+      "rights_confirmed": false
+    }
+  ],
   "corpus_artifacts": {
     "raw_jsonl": null,
     "prepared_jsonl": null,

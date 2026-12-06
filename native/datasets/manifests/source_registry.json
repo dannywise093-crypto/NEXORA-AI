@@ -1,0 +1,91 @@
+{
+  "schema": "nexora-dataset-source-registry-v1",
+  "model_id": "nexora-free",
+  "phase": 4,
+  "policy": "Candidates are research leads only. No source is approved for training until a human verifies the original source terms, dataset card, upstream content rights, attribution, privacy, and intended training use.",
+  "sources": [
+    {
+      "source_id": "pleias-us-pd-newspapers",
+      "title": "US Public Domain Newspapers",
+      "url": "https://huggingface.co/datasets/PleIAs/US-PD-Newspapers",
+      "host": "PleIAs / Hugging Face",
+      "declared_license": "CC0-1.0",
+      "coverage": [
+        "general_language_and_knowledge",
+        "historical_language"
+      ],
+      "observed_card_claim": "Dataset card describes an aggregation of digitized Library of Congress Chronicling America newspaper archives and states the materials are public domain.",
+      "status": "pending_human_review",
+      "rights_confirmed": false,
+      "review_required": [
+        "Verify the exact dataset revision and CC0 declaration",
+        "Verify underlying Library of Congress collection and item-level public-domain status",
+        "Check OCR quality, personal data, and unsuitable material",
+        "Record attribution expectations and source snapshot"
+      ],
+      "note": "Potentially useful English historical text, but old newspaper language is not a substitute for modern conversational coverage."
+    },
+    {
+      "source_id": "google-research-mbpp",
+      "title": "Mostly Basic Python Problems (MBPP)",
+      "url": "https://huggingface.co/datasets/google-research-datasets/mbpp",
+      "host": "Google Research datasets / Hugging Face",
+      "declared_license": "CC-BY-4.0",
+      "coverage": [
+        "programming_and_software_engineering",
+        "instruction_following"
+      ],
+      "observed_card_claim": "Dataset card describes roughly one thousand crowdsourced Python tasks with solutions and tests.",
+      "status": "pending_human_review",
+      "rights_confirmed": false,
+      "review_required": [
+        "Verify CC-BY-4.0 applies to all included tasks, solutions, and annotations",
+        "Verify required attribution and notices",
+        "Check upstream provenance and any third-party code or content",
+        "Review benchmark contamination policy before training"
+      ],
+      "note": "Small programming candidate; retain a separate untouched evaluation split if approved."
+    },
+    {
+      "source_id": "nvidia-openmathreasoning",
+      "title": "OpenMathReasoning",
+      "url": "https://huggingface.co/datasets/nvidia/OpenMathReasoning",
+      "host": "NVIDIA / Hugging Face",
+      "declared_license": "CC-BY-4.0",
+      "coverage": [
+        "mathematics_and_reasoning"
+      ],
+      "observed_card_claim": "Dataset card describes math problems sourced from AoPS forums and generated/selected solution traces.",
+      "status": "hold_provenance_review",
+      "rights_confirmed": false,
+      "review_required": [
+        "Establish rights for the underlying AoPS forum problems",
+        "Verify license scope for source problems versus generated solutions",
+        "Verify attribution and redistribution conditions",
+        "Review solution quality and benchmark contamination"
+      ],
+      "note": "Do not ingest unless upstream problem rights and license scope are explicitly established."
+    },
+    {
+      "source_id": "hplt-hplt2-cleaned",
+      "title": "HPLT 2.0 Cleaned",
+      "url": "https://huggingface.co/datasets/HPLT/HPLT2.0_cleaned",
+      "host": "HPLT / Hugging Face",
+      "declared_license": "CC0-1.0",
+      "coverage": [
+        "multilingual_text",
+        "general_language_and_knowledge"
+      ],
+      "status": "hold_superseded_and_provenance_review",
+      "rights_confirmed": false,
+      "observed_card_claim": "Dataset card says this is web-crawled material, mostly from Internet Archive with additions from Common Crawl, and explicitly recommends the newer HPLT 3.0 release.",
+      "review_required": [
+        "Prefer reviewing the current release rather than superseded v2",
+        "Establish source-level rights and crawl provenance",
+        "Check privacy, duplication, quality, and language balance",
+        "Verify exact license scope and terms"
+      ],
+      "note": "Not selected. A CC0 repository tag alone is not sufficient evidence that every upstream item is cleared."
+    }
+  ]
+}
