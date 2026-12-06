@@ -12,3 +12,8 @@ venv/
 # NEXORA native training data and generated model artifacts
 native/artifacts/
 native/training*.jsonl
+
+# Keep local/private source and prepared corpora out of Git
+native/data/
+native/*training*.jsonl
+native/raw-*.jsonl
