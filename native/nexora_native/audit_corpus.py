@@ -144,18 +144,10 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("data/corpus-audit.json"))
     parser.add_argument("--min-documents", type=int, default=1000)
     parser.add_argument("--min-sources", type=int, default=10)
-    parser.add_argument("--approval-record", type=Path)
     args = parser.parse_args()
     if args.min_documents < 1 or args.min_sources < 1:
         parser.error("minimum document and source counts must be positive")
     report = audit_corpus(args.data, args.min_documents, args.min_sources)
-    if args.approval_record:
-        try:
-            review = validate_approval(args.data, args.output, args.approval_record)
-            report["training_eligible"] = True
-            report["human_approval"] = review
-        except (ValueError, OSError, json.JSONDecodeError) as exc:
-            parser.error(str(exc))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
