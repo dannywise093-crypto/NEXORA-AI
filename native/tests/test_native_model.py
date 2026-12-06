@@ -8,6 +8,8 @@ from nexora_native.model import NexoraConfig, NexoraNativeModel
 from nexora_native.tokenizer import ByteTokenizer, BPETokenizer
 from nexora_native.train import load_documents, split_documents
 from nexora_native.evaluate import score
+from nexora_native.audit_corpus import audit_corpus, validate_approval
+import hashlib
 
 class ByteTokenizerTests(unittest.TestCase):
     def test_round_trip_unicode(self):
@@ -85,5 +87,35 @@ class PhaseThreeTrainingTests(unittest.TestCase):
         self.assertGreater(result["scored_tokens"],0)
         self.assertTrue(torch.isfinite(torch.tensor(result["loss"])).item())
         self.assertGreaterEqual(result["perplexity"],1.0)
+
+
+class PhaseFourCorpusAuditTests(unittest.TestCase):
+    def test_audit_reports_aggregate_quality_and_source_concentration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); data=root/"prepared.jsonl"
+            rows=[{"text":f"Authorized technical document number {i} describes engineering research and model training processes.","source_id":f"source-{i % 3}"} for i in range(12)]
+            data.write_text("\n".join(json.dumps(row) for row in rows)+"\n",encoding="utf-8")
+            report=audit_corpus(data,min_documents=10,min_sources=3)
+            self.assertTrue(report["quality_gate_passed"])
+            self.assertEqual(report["documents"],12)
+            self.assertEqual(report["unique_sources"],3)
+            self.assertFalse(report["training_eligible"])
+
+    def test_approval_is_bound_to_corpus_and_audit_hashes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); data=root/"prepared.jsonl"; audit_path=root/"audit.json"; approval_path=root/"approval.json"
+            rows=[{"text":f"Distinct authorized technical document number {i} contains enough material for auditing.","source_id":f"source-{i}"} for i in range(12)]
+            data.write_text("\n".join(json.dumps(row) for row in rows)+"\n",encoding="utf-8")
+            report=audit_corpus(data,min_documents=10,min_sources=10)
+            audit_path.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
+            approval={"corpus_sha256":hashlib.sha256(data.read_bytes()).hexdigest(),
+                "audit_report_sha256":hashlib.sha256(audit_path.read_bytes()).hexdigest(),
+                "reviewer":"Human reviewer","reviewed_at":"2026-12-06T12:00:00Z","approved":True,
+                "rights_reviewed":True,"privacy_reviewed":True,"quality_reviewed":True,"attribution_reviewed":True}
+            approval_path.write_text(json.dumps(approval),encoding="utf-8")
+            self.assertTrue(validate_approval(data,audit_path,approval_path)["approved"])
+            data.write_text(data.read_text(encoding="utf-8")+"\n",encoding="utf-8")
+            with self.assertRaises(ValueError):
+                validate_approval(data,audit_path,approval_path)
 
 if __name__=="__main__": unittest.main()
