@@ -29,3 +29,10 @@ test("intelligence API rejects missing bearer credentials",async()=>{
  const response=await handleWebIntelligence(new Request("https://nexora.test/api/web-intelligence",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"search",query:"test"})}),{ATLAS_GATEWAY_TOKEN:"secret"});
  assert.equal(response.status,401);
 });
+
+test("status exposes the four requested engines",async()=>{
+ const response=await handleWebIntelligence(new Request("https://nexora.test/api/web-intelligence/status",{headers:{authorization:"Bearer secret"}}),{ATLAS_GATEWAY_TOKEN:"secret"});
+ assert.equal(response.status,200);
+ const data=await response.json();
+ assert.deepEqual(data.modules,["Search Engine","Browser Engine","Research Engine","Knowledge Engine"]);
+});
