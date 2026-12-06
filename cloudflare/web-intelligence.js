@@ -235,7 +235,7 @@ async function generateResponse(research,env) {
 export async function handleWebIntelligence(request,env) {
   if (!authorized(request,env)) return json({error:"Unauthorized."},401);
   const url=new URL(request.url);
-  if (url.pathname==="/api/web-intelligence/status" && request.method==="GET") return json({name:"NEXORA WEB INTELLIGENCE",modules:["Search Engine","Browser Engine","Research Engine","Citation Engine","Intelligence API"],searchProvidersConfigured:["TAVILY_API_KEY","EXA_API_KEY","NIMBLE_API_KEY","SERPER_API_KEY","YDC_API_KEY"].filter(k=>Boolean(env[k])).length,browserConfigured:Boolean(env.BROWSER&&env.NEXORA_BROWSER),modelConfigured:Boolean(env.AI),authentication:"gateway bearer token"});
+  if (url.pathname==="/api/web-intelligence/status" && request.method==="GET") return json({name:"NEXORA WEB INTELLIGENCE",modules:["Search Engine","Browser Engine","Research Engine","Knowledge Engine"],searchProvidersConfigured:["TAVILY_API_KEY","EXA_API_KEY","NIMBLE_API_KEY","SERPER_API_KEY","YDC_API_KEY"].filter(k=>Boolean(env[k])).length,browserConfigured:Boolean(env.BROWSER&&env.NEXORA_BROWSER),modelConfigured:Boolean(env.AI),authentication:"gateway bearer token"});
   if (url.pathname!=="/api/web-intelligence") return json({error:"Not found."},404);
   if (request.method!=="POST") return json({error:"Method not allowed."},405);
   if (Number(request.headers.get("content-length")||0)>16000) return json({error:"Request body is too large."},413);

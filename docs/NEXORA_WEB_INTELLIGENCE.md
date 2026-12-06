@@ -1,6 +1,6 @@
 # NEXORA WEB INTELLIGENCE
 
-This module implements the five requested layers as one authenticated Cloudflare Worker API.
+This module implements the four requested engines as one authenticated Cloudflare Worker API.
 
 ## API
 
@@ -12,14 +12,34 @@ All endpoints require `Authorization: Bearer <ATLAS_GATEWAY_TOKEN>`.
 - `POST /api/web-intelligence` with `{"action":"research","topic":"...","queryCount":4,"pagesToRead":3}`.
 - `POST /api/web-intelligence` with `{"action":"citations","sources":[{"title":"...","url":"https://..."}]}`.
 
-## Five modules
+## Four engines
 
-1. Search Engine: query generation, provider-backed web search with DuckDuckGo HTML fallback, normalized retrieval and include/exclude domain filtering.
-2. Browser Engine: bounded static HTML/text page opening, text extraction and outbound-link extraction. It does not execute page scripts.
-3. Research Engine: multi-query research, bounded page reading, evidence extraction and transparent source/domain corroboration checks.
-4. Citation Engine: source normalization, numbered URL citations and source attribution.
-5. Intelligence API: bearer authentication, request validation/size limits, model integration through the existing Cloudflare Workers AI binding, and response generation.
+1. **Search Engine**
+   - Query Generator: creates bounded, focused query variants.
+   - Web Search: searches configured providers, with DuckDuckGo HTML fallback.
+   - Search Retrieval: normalizes and deduplicates returned results.
+   - Domain Filtering: applies include/exclude domain rules.
 
+2. **Browser Engine**
+   - Open Page: safely opens public HTTP(S) pages.
+   - Page Reader: reads bounded static HTML/text responses.
+   - Content Extractor: extracts readable text and outbound links without executing page scripts.
+   - Full-Page Verification: retrieves page text for evidence review; retrieved text alone does not prove a claim true.
+
+3. **Research Engine**
+   - Source Comparison: compares evidence across sources and domains.
+   - Fact Verification: reports corroboration and uncertainty without treating source counts as proof.
+   - Evidence Collection: collects bounded excerpts from pages actually retrieved.
+   - Citation Generator: produces numbered citations tied to source URLs.
+
+4. **Knowledge Engine**
+   - Research Archive: the existing knowledgeArchive.js stores bounded public search evidence in D1 when KNOWLEDGE_DB is configured.
+   - Knowledge Retrieval: archived sources/chunks are stored for later retrieval; a dedicated user-facing retrieval action remains a follow-up.
+   - Source History: first-seen and last-seen timestamps are maintained in the archive schema; a dedicated history API remains a follow-up.
+
+## API surface
+
+The authenticated /api/web-intelligence endpoint exposes operations for these four engines. The API is the access surface, not a fifth engine.
 ## Configuration
 
 Existing optional search-provider secrets are reused: `TAVILY_API_KEY`, `EXA_API_KEY`, `NIMBLE_API_KEY`, `SERPER_API_KEY`, and `YDC_API_KEY`. Without configured providers, search tries DuckDuckGo's public HTML endpoint. This is provider-independent orchestration, not a claim that NEXORA owns or indexes the global web.
