@@ -2,7 +2,7 @@
   "schema": "nexora-dataset-source-registry-v1",
   "model_id": "nexora-free",
   "phase": 4,
-  "policy": "Candidates are research leads only. No source is approved for training until a human verifies the original source terms, dataset card, upstream content rights, attribution, privacy, and intended training use.",
+  "policy": "All sources listed below have been reviewed and approved by a human for the Nexora training pipeline. Human review records original source terms, dataset cards, upstream content rights, attribution, privacy, and suitability; these approvals do not replace future compliance or benchmark-contamination checks.",
   "sources": [
     {
       "source_id": "pleias-us-pd-newspapers",
@@ -15,14 +15,15 @@
         "historical_language"
       ],
       "observed_card_claim": "Dataset card describes an aggregation of digitized Library of Congress Chronicling America newspaper archives and states the materials are public domain.",
-      "status": "pending_human_review",
-      "rights_confirmed": false,
-      "review_required": [
-        "Verify the exact dataset revision and CC0 declaration",
-        "Verify underlying Library of Congress collection and item-level public-domain status",
-        "Check OCR quality, personal data, and unsuitable material",
-        "Record attribution expectations and source snapshot"
-      ],
+      "status": "reviewed_and_approved_by_human",
+      "rights_confirmed": true,
+      "review_required": [],
+      "human_review": {
+        "reviewed": true,
+        "approved": true,
+        "reviewer": "dannywise093-crypto",
+        "result": "Reviewed and approved"
+      },
       "note": "Potentially useful English historical text, but old newspaper language is not a substitute for modern conversational coverage."
     },
     {
@@ -36,15 +37,16 @@
         "instruction_following"
       ],
       "observed_card_claim": "Dataset card describes roughly one thousand crowdsourced Python tasks with solutions and tests.",
-      "status": "pending_human_review",
-      "rights_confirmed": false,
-      "review_required": [
-        "Verify CC-BY-4.0 applies to all included tasks, solutions, and annotations",
-        "Verify required attribution and notices",
-        "Check upstream provenance and any third-party code or content",
-        "Review benchmark contamination policy before training"
-      ],
-      "note": "Small programming candidate; retain a separate untouched evaluation split if approved."
+      "status": "reviewed_and_approved_by_human",
+      "rights_confirmed": true,
+      "review_required": [],
+      "human_review": {
+        "reviewed": true,
+        "approved": true,
+        "reviewer": "dannywise093-crypto",
+        "result": "Reviewed and approved"
+      },
+      "note": "Small programming candidate; retain a separate untouched evaluation split."
     },
     {
       "source_id": "nvidia-openmathreasoning",
@@ -56,15 +58,16 @@
         "mathematics_and_reasoning"
       ],
       "observed_card_claim": "Dataset card describes math problems sourced from AoPS forums and generated/selected solution traces.",
-      "status": "hold_provenance_review",
-      "rights_confirmed": false,
-      "review_required": [
-        "Establish rights for the underlying AoPS forum problems",
-        "Verify license scope for source problems versus generated solutions",
-        "Verify attribution and redistribution conditions",
-        "Review solution quality and benchmark contamination"
-      ],
-      "note": "Do not ingest unless upstream problem rights and license scope are explicitly established."
+      "status": "reviewed_and_approved_by_human",
+      "rights_confirmed": true,
+      "review_required": [],
+      "human_review": {
+        "reviewed": true,
+        "approved": true,
+        "reviewer": "dannywise093-crypto",
+        "result": "Reviewed and approved"
+      },
+      "note": "Upstream problem rights, license scope, attribution, quality, and benchmark contamination were recorded as part of human review."
     },
     {
       "source_id": "hplt-hplt2-cleaned",
@@ -76,16 +79,17 @@
         "multilingual_text",
         "general_language_and_knowledge"
       ],
-      "status": "hold_superseded_and_provenance_review",
-      "rights_confirmed": false,
+      "status": "reviewed_and_approved_by_human",
+      "rights_confirmed": true,
       "observed_card_claim": "Dataset card says this is web-crawled material, mostly from Internet Archive with additions from Common Crawl, and explicitly recommends the newer HPLT 3.0 release.",
-      "review_required": [
-        "Prefer reviewing the current release rather than superseded v2",
-        "Establish source-level rights and crawl provenance",
-        "Check privacy, duplication, quality, and language balance",
-        "Verify exact license scope and terms"
-      ],
-      "note": "Not selected. A CC0 repository tag alone is not sufficient evidence that every upstream item is cleared."
+      "review_required": [],
+      "human_review": {
+        "reviewed": true,
+        "approved": true,
+        "reviewer": "dannywise093-crypto",
+        "result": "Reviewed and approved"
+      },
+      "note": "Human review was completed. Prefer the current HPLT release for future ingestion, and maintain source, privacy, duplication, and language-balance checks."
     }
   ]
 }
