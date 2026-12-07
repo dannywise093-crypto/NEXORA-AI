@@ -3,6 +3,11 @@
   "model_id": "nexora-free",
   "phase": 4,
   "status": "in_progress",
+  "manifest_review": {
+    "reviewer": "dannywise093-crypto",
+    "reviewed_at": "2026-12-07",
+    "decision": "approved"
+  },
   "approval_policy": {
     "fail_closed": true,
     "required_fields": [
@@ -105,5 +110,5 @@
     "final_corpus_approval": "not_approved"
   },
   "training_authorized": false,
-  "updated_at": "2026-12-06"
+  "updated_at": "2026-12-07"
 }
