@@ -93,7 +93,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         "readiness_report_sha256": _sha256(args.readiness_report.resolve()),
     }
     manifest_path = output.with_suffix(".manifest.json")
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return manifest
 
 
