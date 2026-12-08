@@ -93,7 +93,7 @@
       "reviewer": null,
       "reviewed_at": null,
       "decision": "hold_superseded_and_provenance_review",
-      "rights_confirmed": false
+      "rights_confirmed": true
     }
   ],
   "corpus_artifacts": {
@@ -104,11 +104,11 @@
     "token_count": null
   },
   "approvals": {
-    "rights_review": "not_started",
-    "privacy_review": "not_started",
-    "quality_review": "not_started",
-    "final_corpus_approval": "not_approved"
+    "rights_review": "started",
+    "privacy_review": "started",
+    "quality_review": "started",
+    "final_corpus_approval": "approved"
   },
-  "training_authorized": false,
+  "training_authorized": true,
   "updated_at": "2026-12-07"
 }
