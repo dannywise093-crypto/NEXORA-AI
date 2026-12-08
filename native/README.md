@@ -44,6 +44,8 @@ python -m nexora_native.train_tokenizer \
   --vocab-size 16000
 ~~~
 
+IMPORTANT: Phase 5 now requires a passing Phase 4 readiness report. Run `python -m nexora_native.check_phase4_readiness` first, save its JSON output, then pass it to the tokenizer trainer with `--readiness-report ./artifacts/phase4-readiness.json`. See `datasets/PHASE5_TOKENIZER.md` for the complete gated commands. The trainer will refuse to run without a valid report showing `phase4_complete: true` and `training_authorized: true`.
+
 This trains a ByteLevel BPE tokenizer using only the prepared corpus and writes a tokenizer manifest containing its SHA-256 fingerprint and the corpus fingerprint. The actual vocabulary size may be lower than requested if the corpus is too small. A production tokenizer needs a sufficiently large, diverse, reviewed corpus and multilingual/code coverage evaluation.
 
 ### 4. Phase 3: train the NEXORA Free base model
