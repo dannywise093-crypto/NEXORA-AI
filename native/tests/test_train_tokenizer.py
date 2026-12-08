@@ -13,7 +13,7 @@ class TokenizerTrainingGateTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.corpus = self.root / "prepared.jsonl"
-        self.corpus.write_text(json.dumps({"text": "A valid training example for NEXORA."}) + "\\n", encoding="utf-8")
+        self.corpus.write_text(json.dumps({"text": "A valid training example for NEXORA."}) + "\n", encoding="utf-8")
         self.report = self.root / "readiness.json"
         self.write_report(complete=True)
         self.output = self.root / "tokenizer.json"
@@ -55,7 +55,7 @@ class TokenizerTrainingGateTests(unittest.TestCase):
             train(self.args())
 
     def test_rejects_malformed_corpus_before_training(self):
-        self.corpus.write_text('{"text": "ok"}\\nnot-json\\n', encoding="utf-8")
+        self.corpus.write_text('{"text": "ok"}\nnot-json\n', encoding="utf-8")
         with patch("nexora_native.train_tokenizer.BPETokenizer.train") as mocked:
             with self.assertRaisesRegex(ValueError, "line 2"):
                 train(self.args())
