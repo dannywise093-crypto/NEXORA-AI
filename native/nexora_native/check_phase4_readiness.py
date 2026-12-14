@@ -1,7 +1,7 @@
 """Read-only Phase 4 readiness gate for NEXORA Free.
 
-This tool checks governance metadata and corpus artifact integrity. It never
-approves sources, edits manifests, or grants training authorization.
+Separates human source-review approval from final ingestion clearance.
+It never approves sources, edits manifests, or grants training authorization.
 """
 from __future__ import annotations
 
@@ -30,46 +30,62 @@ def assess(manifest_path: Path, registry_path: Path, repo_root: Path) -> dict[st
         blockers.append("source registry is not NEXORA Free Phase 4")
 
     registry_sources = {
-        item.get("source_id"): item
-        for item in registry.get("sources", [])
+        item.get("source_id"): item for item in registry.get("sources", [])
         if isinstance(item, dict) and item.get("source_id")
     }
     manifest_sources = {
-        item.get("source_id"): item
-        for item in manifest.get("sources", [])
+        item.get("source_id"): item for item in manifest.get("sources", [])
         if isinstance(item, dict) and item.get("source_id")
     }
     if set(registry_sources) != set(manifest_sources):
         blockers.append("manifest and source registry source IDs do not match")
 
+    human_reviewed_sources: list[str] = []
+    ingestion_approved_sources: list[str] = []
+    held_sources: list[str] = []
     approved_coverage: set[str] = set()
-    approved_sources: list[str] = []
+
     for source_id, entry in registry_sources.items():
-        manifest_entry = manifest_sources.get(source_id)
-        if not manifest_entry:
+        item = manifest_sources.get(source_id)
+        if not item:
             continue
-        approved = (
-            entry.get("status") == "approved"
-            and entry.get("rights_confirmed") is True
+        review = entry.get("human_review", {})
+        human_approved = (
+            entry.get("status") == "reviewed_and_approved_by_human"
+            and review.get("reviewed") is True
+            and review.get("approved") is True
+            and bool(str(review.get("reviewer", "")).strip())
+            and bool(str(review.get("result", "")).strip())
             and bool(str(entry.get("approved_revision", "")).strip())
             and bool(entry.get("approved_splits"))
             and bool(str(entry.get("attribution_requirements", "")).strip())
-            and manifest_entry.get("decision") == "approved"
-            and manifest_entry.get("rights_confirmed") is True
         )
-        if approved:
-            if entry.get("declared_license") != manifest_entry.get("license_id"):
-                blockers.append(f"{source_id}: license differs between registry and manifest")
-                continue
-            approved_sources.append(source_id)
+        if human_approved:
+            human_reviewed_sources.append(source_id)
+        else:
+            blockers.append(f"{source_id}: human source-review record is incomplete")
+
+        ingestion_approved = (
+            human_approved
+            and item.get("decision") == "approved"
+            and item.get("rights_confirmed") is True
+            and entry.get("declared_license") == item.get("license_id")
+            and item.get("approved_revision") == entry.get("approved_revision")
+            and item.get("approved_splits") == entry.get("approved_splits")
+        )
+        if ingestion_approved:
+            ingestion_approved_sources.append(source_id)
             approved_coverage.update(entry.get("coverage", []))
         else:
-            blockers.append(f"{source_id}: source approval or required evidence is incomplete")
+            held_sources.append(source_id)
+            blockers.append(
+                f"{source_id}: human review is recorded separately; ingestion clearance remains held or incomplete"
+            )
 
     targets = set(manifest.get("coverage_targets", []))
     missing_coverage = sorted(targets - approved_coverage)
     if missing_coverage:
-        blockers.append("coverage targets missing approved sources: " + ", ".join(missing_coverage))
+        blockers.append("coverage targets missing ingestion-cleared sources: " + ", ".join(missing_coverage))
 
     approvals = manifest.get("approvals", {})
     for key in ("rights_review", "privacy_review", "quality_review"):
@@ -107,10 +123,12 @@ def assess(manifest_path: Path, registry_path: Path, repo_root: Path) -> dict[st
         "phase": 4,
         "phase4_complete": not blockers,
         "training_authorized": manifest.get("training_authorized") is True and not blockers,
-        "approved_sources": sorted(approved_sources),
+        "human_reviewed_sources": sorted(human_reviewed_sources),
+        "ingestion_approved_sources": sorted(ingestion_approved_sources),
+        "held_sources": sorted(held_sources),
         "missing_coverage": missing_coverage,
         "blockers": blockers,
-        "note": "Read-only check only. This tool cannot grant rights approval, final corpus sign-off, or training authorization.",
+        "note": "Read-only check. Human source-review approval is not final ingestion clearance, corpus approval, or training authorization.",
     }
 
 
