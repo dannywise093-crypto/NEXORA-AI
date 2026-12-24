@@ -45,7 +45,7 @@ export class NexoraBrowserSession extends DurableObject {
           const links = await page.locator("a[href]").evaluateAll((anchors) => anchors.map((anchor) => ({
             title: String(anchor.innerText || anchor.getAttribute("aria-label") || "").trim().slice(0, 240),
             url: anchor.href
-          })).filter((item) => item.title && /^https?:\\/\\//i.test(item.url)).slice(0, 60));
+          })).filter((item) => item.title && /^https?:\/\//i.test(item.url)).slice(0, 60));
           return json({ ok: true, url: page.url(), links });
         }
         if (action === "screenshot") {
