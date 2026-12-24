@@ -41,6 +41,13 @@ export class NexoraBrowserSession extends DurableObject {
           const text = await page.locator("body").innerText({ timeout: 10000 });
           return json({ ok: true, url: page.url(), title: await page.title(), text: text.slice(0, 24000) });
         }
+        if (action === "links") {
+          const links = await page.locator("a[href]").evaluateAll((anchors) => anchors.map((anchor) => ({
+            title: String(anchor.innerText || anchor.getAttribute("aria-label") || "").trim().slice(0, 240),
+            url: anchor.href
+          })).filter((item) => item.title && /^https?:\\/\\//i.test(item.url)).slice(0, 60));
+          return json({ ok: true, url: page.url(), links });
+        }
         if (action === "screenshot") {
           const bytes = await page.screenshot({ type: "jpeg", quality: 65, fullPage: false });
           let binary = "";
